@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 112" fill="none">
+  <rect width="540" height="112" rx="28" fill="#111111"/>
+  <circle cx="48" cy="56" r="14" fill="#FDE047"/>
+  <text x="82" y="75" font-family="Fredoka, Varela Round, sans-serif" font-weight="700" font-size="60" letter-spacing="-1.5" fill="#FFFFFF">meown<tspan fill="#C81E1E">tracker</tspan></text>
+</svg>

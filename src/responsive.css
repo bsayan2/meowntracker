@@ -1,0 +1,38 @@
+@tailwind utilities;
+.app-shell{--canvas:theme('colors.light-background');--card:theme('colors.light-surface-bright');--border:theme('colors.light-outline-variant');background:var(--canvas)}
+.sidebar{position:sticky;top:0;height:100dvh;min-height:0;padding:24px}
+.sidebar nav{flex:1;display:flex;flex-direction:column}
+.sidebar nav .nav-add{margin-top:auto;justify-content:center}
+.mobile-brand,.mobile-gear,.mobile-label{display:none}
+.panel,.spend-grid article,.settings .detail-card{background:#fff;border:1px solid #e2e2de;border-radius:24px;padding:24px}
+.panel,.settings{margin-top:24px}
+.space-tools,.cat-strip{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.space-tools button,.space-tools select,.panel button:not(.primary-button),.settings button{border:1px solid #e2e2de;background:white;border-radius:16px;padding:8px 12px}
+.spend-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.spend-grid article:first-child{background:#fee2e2;color:#7f1d1d}
+.spend-grid article:last-child{background:#fef08a}
+.spend-grid strong{display:block;margin-top:8px;font:600 clamp(20px,2vw,30px) "Source Code Pro",monospace;font-variant-numeric:tabular-nums}
+.cat-strip{margin-top:16px}
+.cat-strip button,.category-grid button{display:grid;place-items:center;gap:4px;min-width:0}
+.cat-strip img,.category-grid button img{width:44px;height:44px;object-fit:cover;border-radius:12px}
+.settings button[aria-pressed=true]{background:#fef08a}
+@media(min-width:1024px){.app-shell{grid-template-columns:256px minmax(0,1fr)}.transaction-screen{max-width:1000px}.transaction-form{grid-template-columns:1fr 1fr}.transaction-form>.picker-card{grid-column:2;grid-row:1/span 4}}
+@media(max-width:1023px){.app-shell{display:block;padding-bottom:84px}.sidebar{position:fixed;inset:auto 0 0;height:auto;min-height:0;z-index:5;padding:6px 4px max(6px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e2de}.sidebar .wordmark,.sidebar .nav-signout,.sidebar nav .nav-add,.sidebar nav button:nth-child(6),.desktop-label{display:none}.sidebar nav{display:grid;width:100%;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.sidebar nav button{display:grid;justify-items:center;justify-content:center;padding:6px 0;gap:3px;font-size:11px}.sidebar nav .mobile-label{display:block;margin:0}.app-content{padding:20px;overflow:visible}.mobile-brand,.user-actions .mobile-gear{display:inline-flex;align-items:center;gap:8px}.app-header>div:first-child{display:flex;align-items:center;gap:8px}.view-settings .sidebar,.view-transaction-add .sidebar,.app-shell:has(.transaction-detail-screen) .sidebar{display:none}.spend-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.spend-grid article{padding:16px}.spend-grid article:first-child{grid-column:1/-1}.cat-strip{flex-wrap:nowrap;overflow:auto}.panel{padding:16px}.section-heading{flex-wrap:wrap}.category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.transaction-form,.detail-card{padding:16px}.account-card-top strong{white-space:normal}.account-card-top{overflow-wrap:anywhere}}
+.analytics-chart-card{overflow-x:auto}
+.task-space{display:none}
+@media(max-width:1023px){
+.view-settings .task-space,.view-transaction-add .task-space{display:inline-block;border-radius:999px;background:#fef08a;padding:4px 8px;font-size:12px}
+.app-shell:has(.transaction-detail-screen) .app-header{display:none}
+.view-settings .app-header>div:first-child,.view-transaction-add .app-header>div:first-child{flex-wrap:wrap}
+}
+.legacy-import {
+  padding: 12px 18px;
+  background: #fff4cf;
+  color: #292419;
+  line-height: 1.5;
+}
+.legacy-import button {
+  margin-left: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+}

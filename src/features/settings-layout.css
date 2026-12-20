@@ -1,0 +1,54 @@
+﻿.settings-page { max-width:1050px }
+.settings-page .muted { margin:8px 0 24px }
+.settings-tabs { display:inline-flex; flex-wrap:wrap; gap:4px; padding:4px; border:1px solid #deded9; border-radius:24px; background:#e8e8e4; width:fit-content }
+.settings-tabs button,.settings-list button,.settings-category-card form button { border:0; border-radius:999px; padding:8px 16px; background:transparent; font:600 13px Fredoka,sans-serif }
+.settings-tabs button[aria-selected=true],.settings-tabs button[aria-pressed=true] { background:#141414; color:white }
+.settings-list { margin-top:20px; border:1px solid #deded9; background:white; border-radius:20px; overflow:hidden }
+.settings-list > div { padding:20px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px }
+.settings-list > div + div { border-top:1px solid #deded9 }
+.settings-list section,.settings-category-card header > div,.settings-category-card { display:flex; flex-direction:column; gap:4px }
+.settings-list small,.settings-category-card small { color:#575752; font-size:13px }
+.settings-list button,.settings-list > div > span { background:#efefed; border-radius:999px; padding:8px 14px }
+.settings-toolbar,.settings-create header,.settings-category-card header,.settings-category-card header > div,.settings-category-card form { display:flex; align-items:center; gap:12px }
+.settings-toolbar,.settings-create header,.settings-category-card header { justify-content:space-between }
+.settings-toolbar { margin:20px 0 }
+.settings-toolbar .primary-button { display:flex; align-items:center; gap:6px }
+.settings-create,.settings-category-card { background:white; border:1px solid #deded9; border-radius:20px; padding:16px }
+.settings-create { border:2px solid #c81e1e; display:grid; gap:16px; margin-bottom:16px }
+.settings-fields,.settings-category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.settings-fields { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.settings-fields label { display:grid; gap:6px; font-size:13px }
+.settings-page input,.settings-page select { min-width:0; border:1px solid #d0d0cb; border-radius:12px; padding:10px 12px; background:#f8f8f6 }
+.settings-icons,.settings-subchips { display:flex; align-items:center; flex-wrap:wrap; gap:6px }
+.settings-icons button { padding:0; border:2px solid transparent; border-radius:8px; overflow:hidden; width:40px; height:40px }
+.settings-icons button[aria-pressed=true] { border-color:#c81e1e }
+.settings-icons img,.settings-category-card img { width:36px; height:36px; object-fit:cover; border-radius:8px; flex:none }
+.settings-category-card { gap:12px; min-width:0 }
+.settings-category-card header > div { flex-direction:row; align-items:center }
+.settings-category-card header > div > div { display:grid; gap:3px }
+.settings-category-card header > span,.settings-subchips > span { border-radius:999px; padding:5px 10px; font-size:12px; background:#efefed }
+.settings-category-card .expense { background:#fee2e2; color:#7f1d1d }
+.settings-category-card .income { background:#dcfce7; color:#14532d }
+.settings-subchips > span { display:flex; align-items:center; gap:4px }
+.settings-subchips button,.settings-create header button { display:grid; place-items:center; border:0; background:transparent }
+.settings-category-card form { border-top:1px solid #deded9; padding-top:10px; margin-top:auto; gap:6px }
+.settings-category-card form input { flex:1; border-radius:999px }
+.settings-category-card form button { background:#141414; color:white }
+@media(max-width:760px) {
+ .settings-category-grid,.settings-fields { grid-template-columns:1fr }
+ .settings-list > div { padding:16px; flex-wrap:wrap }
+ .settings-tabs { border-radius:16px }
+}
+
+.settings-page .settings-toolbar .primary-button,
+.settings-page .settings-create .primary-button { background:#c81e1e; color:#fff; border:0 }
+.settings-list .settings-reset-trigger { color:#b91c1c; background:#fee2e2 }
+.settings-reset-panel { display:grid; gap:14px; margin-top:16px; padding:20px; border:1px solid #f4c5c5; border-radius:18px; background:#fff8f7 }
+.settings-reset-panel h2 { margin:0; color:#991b1b; font:700 21px Fredoka,sans-serif }
+.settings-reset-panel p { margin:0; color:#575752; font-size:13px; line-height:1.5 }
+.settings-reset-panel > label { display:grid; gap:7px; font-size:13px; font-weight:600 }
+.settings-reset-panel > label input { max-width:280px; background:white }
+.settings-reset-panel > div { display:flex; justify-content:flex-end; gap:8px }
+.settings-reset-panel button { width:fit-content; padding:9px 15px; border:1px solid #d0d0cb; border-radius:999px; background:white; font:600 13px Fredoka,sans-serif }
+.settings-reset-panel .settings-reset-confirm { border-color:#b91c1c; background:#b91c1c; color:white }
+.settings-reset-panel .settings-reset-confirm:disabled { opacity:.45; cursor:not-allowed }

@@ -1,0 +1,102 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMember(workspaceId) {
+      return signedIn() && exists(
+        /databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)
+      );
+    }
+
+    function isOwner(workspaceId) {
+      return isMember(workspaceId) && get(
+        /databases/$(database)/documents/workspaces/$(workspaceId)
+      ).data.ownerUid == request.auth.uid;
+    }
+
+    function canUseAccount(workspaceId, accountId) {
+      return accountId != null
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/accounts/$(accountId))
+        && (
+          get(/databases/$(database)/documents/workspaces/$(workspaceId)/accounts/$(accountId)).data.visibility == 'shared'
+          || get(/databases/$(database)/documents/workspaces/$(workspaceId)/accounts/$(accountId)).data.ownerUid == request.auth.uid
+        );
+    }
+
+    match /users/{userId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+
+      match /accounts/{accountId} {
+        allow read, write: if signedIn() && request.auth.uid == userId;
+      }
+
+      match /transactions/{transactionId} {
+        allow read, write: if signedIn() && request.auth.uid == userId;
+      }
+
+      match /data/{documentId} {
+        allow read, write: if signedIn() && request.auth.uid == userId;
+      }
+
+    }
+
+    match /workspaces/{workspaceId} {
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow read: if isMember(workspaceId);
+      allow update, delete: if isOwner(workspaceId);
+
+      match /members/{memberId} {
+        allow read: if isMember(workspaceId);
+        // The owner must be able to create the first membership document.
+        allow create: if signedIn()
+          && memberId == request.auth.uid
+          && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid == request.auth.uid;
+        allow update, delete: if isOwner(workspaceId);
+      }
+
+      match /accounts/{accountId} {
+        allow read: if isMember(workspaceId)
+          && (resource.data.visibility == 'shared'
+            || resource.data.ownerUid == request.auth.uid);
+        allow create: if isMember(workspaceId)
+          && request.resource.data.ownerUid == request.auth.uid;
+        allow update, delete: if isMember(workspaceId)
+          && resource.data.ownerUid == request.auth.uid;
+      }
+
+      match /categories/{categoryId} {
+        allow read, write: if isMember(workspaceId);
+      }
+
+      match /transactions/{transactionId} {
+        allow read: if isMember(workspaceId);
+        allow create: if isMember(workspaceId)
+          && (
+            (request.resource.data.type == 'INCOME'
+              && canUseAccount(workspaceId, request.resource.data.destinationAccountId))
+            || (request.resource.data.type == 'EXPENSE'
+              && canUseAccount(workspaceId, request.resource.data.sourceAccountId))
+            || (request.resource.data.type == 'TRANSFER'
+              && canUseAccount(workspaceId, request.resource.data.sourceAccountId)
+              && canUseAccount(workspaceId, request.resource.data.destinationAccountId))
+          );
+        allow update, delete: if isMember(workspaceId)
+          && resource.data.createdBy == request.auth.uid;
+      }
+
+      match /{collectionName}/{documentId} {
+        allow read, write: if isMember(workspaceId)
+          && collectionName in ['investmentInstruments',
+            'investmentPositions', 'schedules', 'scheduleOccurrences'];
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,133 @@
+import { useState } from "react";
+import { evaluateAmountExpression } from "../../domain/calculator";
+import type { TransactionType } from "../../domain/transactions";
+import { useFinance, type Account, type Transaction } from "../../state/FinanceStore";
+import { categoryImages, type Preferences, type Space } from "../../state/preferences";
+import { AmountCalculator } from "./AmountCalculator";
+
+type Props = {
+  prefs: Preferences;
+  accounts: Account[];
+  onBack: () => void;
+  transaction?: Transaction;
+  initialType?: TransactionType;
+  initialCategory?: string;
+  initialSpace?: Space;
+};
+
+function localDate() {
+  const date = new Date();
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}
+
+export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, initialType, initialCategory, initialSpace = "personal" }: Props) {
+  const { addTransaction, updateTransaction, deleteTransaction } = useFinance();
+  const firstAccount = accounts.find(account => !account.archived && account.paymentModes.some(mode => mode.enabled));
+  const startingType = transaction?.type || initialType || "EXPENSE";
+  const expenseNames = Object.keys(prefs.expenses);
+  const startingCategory = transaction?.category || (startingType === "INCOME" ? prefs.incomes[0] : initialCategory || expenseNames[0]);
+  const [type, setType] = useState<TransactionType>(startingType);
+  const [destination, setDestination] = useState(transaction?.destinationAccountId || "");
+  const [mode, setMode] = useState(transaction?.paymentModeId || (startingType === "EXPENSE" ? firstAccount?.paymentModes.find(item => item.enabled)?.id || "" : ""));
+  const [amount, setAmount] = useState(transaction ? String(transaction.amountMinor / 100) : "");
+  const [note, setNote] = useState(transaction?.note || "");
+  const [category, setCategory] = useState(startingCategory);
+  const [subcategory, setSubcategory] = useState(transaction?.subcategory || (startingType === "INCOME" ? prefs.incomeSubs?.[startingCategory]?.[0] : prefs.expenses[startingCategory]?.[0]) || "");
+  const [accountId, setAccountId] = useState(transaction ? (transaction.type === "INCOME" ? transaction.destinationAccountId || "" : transaction.sourceAccountId || "") : startingType === "INCOME" ? "" : firstAccount?.id || "");
+  const [date, setDate] = useState(transaction?.date.slice(0, 10) || localDate);
+  const [scope, setScope] = useState<Space>(transaction?.scope || initialSpace);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const selectedAccount = accounts.find(account => account.id === accountId);
+  const activeModes = selectedAccount?.paymentModes.filter(item => item.enabled) || [];
+
+  function selectType(nextType: TransactionType) {
+    setType(nextType);
+    const nextCategory = nextType === "INCOME" ? prefs.incomes[0] : expenseNames[0];
+    setCategory(nextCategory);
+    setSubcategory((nextType === "INCOME" ? prefs.incomeSubs?.[nextCategory] : prefs.expenses[nextCategory])?.[0] || "");
+    if (nextType === "INCOME") setAccountId(transaction?.destinationAccountId || "");
+    else {
+      const account = selectedAccount && !selectedAccount.archived ? selectedAccount : firstAccount;
+      setAccountId(account?.id || "");
+      setMode(nextType === "EXPENSE" ? account?.paymentModes.find(item => item.enabled)?.id || "" : "");
+    }
+    setError("");
+  }
+
+  async function save() {
+    const result = evaluateAmountExpression(amount);
+    const amountMinor = result === null ? NaN : Math.round(result * 100);
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) { setError("Enter an amount greater than zero."); return; }
+    if (!accountId || !date || (type === "TRANSFER" && (!destination || destination === accountId))) {
+      setError("Choose the required accounts and date."); return;
+    }
+    if (type === "EXPENSE" && !activeModes.some(item => item.id === mode)) {
+      setError("Choose an active payment mode for this account."); return;
+    }
+    const changes = {
+      type, amountMinor, note: note.trim(), scope,
+      paymentModeId: type === "EXPENSE" ? mode : undefined,
+      category: type === "TRANSFER" ? undefined : category,
+      subcategory: type === "TRANSFER" ? undefined : subcategory || undefined,
+      date: new Date(`${date}T12:00:00`).toISOString(),
+      sourceAccountId: type === "INCOME" ? undefined : accountId,
+      destinationAccountId: type === "EXPENSE" ? undefined : type === "TRANSFER" ? destination : accountId,
+    };
+    setSaving(true);
+    try {
+      if (transaction) {
+        await updateTransaction(transaction.id, changes, transaction.version);
+        onBack();
+      } else {
+        await addTransaction(changes);
+        onBack();
+      }
+      setError("");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save. Try again."); }
+    finally { setSaving(false); }
+  }
+
+  async function remove() {
+    if (transaction && window.confirm("Delete this transaction? The account balance will be reversed.")) {
+      setSaving(true);
+      try { await deleteTransaction(transaction.id, transaction.version); onBack(); }
+      catch (cause) { setError(cause instanceof Error ? cause.message : "Could not delete."); }
+      finally { setSaving(false); }
+    }
+  }
+
+  const icon = (name: string) => prefs.categoryIcons?.[name] || categoryImages[name] || "/assets/image_8.png";
+  const accountName = selectedAccount?.name || "Choose account";
+  return <section className="transaction-detail-screen">
+    <header className="detail-header">
+      <div><button type="button" className="detail-back" onClick={onBack}>← <span>Back to Transactions</span></button>
+      <img src="/assets/meowntracker-icon.svg" alt="" /><h1>{transaction?"Transaction detail":"Add transaction"}</h1></div>
+      <span className="detail-space">Space: {scope === "personal" ? "Personal" : "Family"}</span>
+    </header>
+    <div className="detail-card">
+      <div className="detail-left">
+        <div className="detail-summary"><img src={type==="TRANSFER"?"/assets/meowntracker-icon.svg":icon(category)} alt="" width={48} height={48} style={{width:48,height:48,objectFit:"cover",flexShrink:0}} /><div><strong>{note.split("—")[0].trim() || (type==="TRANSFER"?"Transfer":transaction?"Entry":"New transaction")}</strong><small>{type==="TRANSFER"?"Account transfer":category}{type!=="TRANSFER"&&subcategory ? " · " + subcategory : ""}</small><small>{type==="INCOME" ? "Deposited to" : type==="TRANSFER" ? "From" : "Paid from"}: {accountName}{type==="TRANSFER"?" → "+(accounts.find(a=>a.id===destination)?.name||"Choose account"):""}{type==="EXPENSE"&&mode ? " ("+(accounts.find(a=>a.id===accountId)?.paymentModes.find(m=>m.id===mode)?.name||"")+")" : ""}</small></div></div>
+        <AmountCalculator value={amount} onChange={setAmount} className="detail-calc-card" />
+        <label>Merchant or note<input value={note} onChange={e=>setNote(e.target.value)} placeholder="Optional note" /></label>
+        <div className="detail-pair"><label>Date<input type="date" value={date} onChange={e=>setDate(e.target.value)} /></label>
+        <label>Space<select value={scope} onChange={e=>setScope(e.target.value as "personal"|"family")}><option value="personal">Personal</option><option value="family">Family</option></select></label></div>
+        <div className="detail-pair"><label>{type==="INCOME"?"Deposited to":type==="TRANSFER"?"From account":"Paid from"}<select value={accountId} onChange={e=>{setAccountId(e.target.value);setMode(accounts.find(a=>a.id===e.target.value)?.paymentModes.find(m=>m.enabled)?.id||"")}}><option value="">Choose account</option>{accounts.filter(a=>!a.archived||a.id===accountId).map(a=><option key={a.id} value={a.id}>{a.name}{a.archived?" (deleted)":""}</option>)}</select></label>
+        {type==="EXPENSE" && <label>Payment mode<select value={mode} onChange={e=>setMode(e.target.value)}><option value="">Choose mode</option>{activeModes.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
+        {type==="TRANSFER" && <label>To account<select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">Choose account</option>{accounts.filter(a=>a.id!==accountId&&(!a.archived||a.id===destination)).map(a=><option key={a.id} value={a.id}>{a.name}{a.archived?" (deleted)":""}</option>)}</select></label>}</div>
+        {type==="EXPENSE"&&accountId&&!accounts.find(a=>a.id===accountId)?.paymentModes.some(m=>m.enabled)&&<p className="detail-mode-warning">No active payment modes — use Transfer to Cash or another bank.</p>}
+      </div>
+      <div className="detail-right">
+        <div className="transaction-tabs">{(["EXPENSE","INCOME","TRANSFER"] as const).map(t=><button type="button" key={t} className={t===type?"active":""} onClick={()=>selectType(t)}>{t.toLowerCase()}</button>)}</div>
+        {type!=="TRANSFER" && <><div className="detail-cat-heading">Main category <span>{category}</span></div>
+        <div className="detail-categories">{(type==="INCOME"?prefs.incomes:expenseNames).map(n=><button type="button" key={n} className={n===category?"selected":""} onClick={()=>{setCategory(n);setSubcategory((type==="INCOME"?prefs.incomeSubs?.[n]:prefs.expenses[n])?.[0]||"")}}><img src={icon(n)} alt="" width={32} height={32} style={{width:32,height:32,objectFit:"cover",flexShrink:0}} />{n}</button>)}</div>
+        {<><div className="detail-cat-heading">Subcategory</div><div className="detail-chips">{(type==="INCOME"?prefs.incomeSubs?.[category]||[]:prefs.expenses[category]||[]).map(n=><button key={n} className={subcategory===n?"selected":""} onClick={()=>setSubcategory(n)}>{n}</button>)}</div></>}</>}
+        {error&&<p className="detail-form-error" role="alert">{error}</p>}
+        <footer>{transaction && <button type="button" className="danger-button" disabled={saving} onClick={() => void remove()}>Delete entry</button>}<button type="button" className="primary-button" disabled={saving} onClick={() => void save()}>{saving ? "Saving..." : transaction ? "Save changes" : `Save ${type.toLowerCase()}`}</button></footer>
+      </div>
+    </div>
+  </section>;
+}
+
+
+

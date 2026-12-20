@@ -1,0 +1,65 @@
+﻿.app-shell:has(.transaction-detail-screen) { display:block; padding:0; background:#f5f5f3; min-height:100vh }
+.app-shell:has(.transaction-detail-screen) > .sidebar,
+.app-shell:has(.transaction-detail-screen) .app-header { display:none }
+.app-shell:has(.transaction-detail-screen) .app-content { max-width:none; padding:0; overflow:visible }
+.transaction-detail-screen { max-width:896px; margin:auto; padding:24px 32px 32px }
+.detail-header,.detail-header > div { display:flex; align-items:center; gap:16px }
+.detail-header { justify-content:space-between; margin-bottom:24px }
+.detail-header img { width:36px; height:36px }
+.detail-header h1 { font:600 22px/28px Fredoka,sans-serif }
+.detail-back,.detail-space,.detail-chips button { border-radius:999px; padding:8px 14px; font:600 14px Fredoka,sans-serif }
+.detail-back { background:white; border:1px solid #d0d0cb }
+.detail-space { background:#d2efea; font-size:12px }
+.transaction-detail-screen .detail-card { max-width:none; display:grid; grid-template-columns:5fr 7fr; gap:32px; padding:32px; border-radius:16px; background:white }
+.detail-left,.detail-right { display:flex; flex-direction:column; gap:16px; min-width:0 }
+.detail-summary { display:flex; align-items:center; gap:16px; padding:16px; background:#ffdfcf; border-radius:12px }
+.detail-summary img { width:48px; height:48px; object-fit:cover; border-radius:10px }
+.detail-summary > div { display:grid; gap:4px; min-width:0 }
+.detail-summary strong { font:600 18px Fredoka,sans-serif; overflow-wrap:anywhere }
+.detail-summary small { font-size:12px }
+.transaction-detail-screen .detail-amount-box { padding:16px; background:#f1f1ee; border-radius:12px }
+.detail-amount-box span { display:flex; align-items:center; font:600 28px Fredoka,sans-serif }
+.transaction-detail-screen .detail-amount { border:0; background:transparent; padding:0; font:600 28px Fredoka,sans-serif; min-width:0; width:100% }
+.transaction-detail-screen .detail-card label { color:#222; font:400 16px/22px Fredoka,sans-serif }
+.transaction-detail-screen .detail-card input:not(.detail-amount),.transaction-detail-screen .detail-card select { background:white; border:1px solid #d0d0cb; border-radius:12px; padding:10px 14px; min-width:0; font:400 14px/20px 'Varela Round',sans-serif }
+.detail-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.detail-cat-heading { display:flex; align-items:center; justify-content:space-between; font:400 16px Fredoka,sans-serif }
+.detail-cat-heading span { background:#ffdfcf; border-radius:999px; padding:5px 12px; font-size:12px }
+.detail-categories { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.detail-categories button { display:flex; align-items:center; gap:8px; text-align:left; background:#f1f1ee; border:1px solid #d0d0cb; border-radius:12px; padding:6px 10px; font:600 12px Fredoka,sans-serif }
+.detail-categories button img { width:32px; height:32px; border-radius:6px; object-fit:cover }
+.detail-categories button.selected { background:#ffdfcf; border:2px solid #c81e1e }
+.detail-chips,.detail-right footer { display:flex; flex-wrap:wrap; gap:8px }
+.detail-chips button { border:0; background:#f1f1ee; font:400 12px 'Varela Round',sans-serif }
+.detail-chips button.selected { background:#c81e1e; color:white }
+.detail-right footer { justify-content:space-between; border-top:1px solid #d0d0cb; padding-top:16px; margin-top:auto }
+.detail-right .primary-button { padding:10px 24px }
+.detail-mode-warning,.detail-form-error { margin:0; color:#b91c1c; font:400 12px/18px 'Varela Round',sans-serif }
+.detail-right footer .primary-button:only-child { margin-left:auto }
+@media(max-width:760px) {
+ .transaction-detail-screen { padding:16px }
+ .detail-header,.detail-header > div { gap:8px }
+ .detail-header h1 { font-size:18px }
+ .detail-header img,.detail-back span { display:none }
+ .transaction-detail-screen .detail-card { grid-template-columns:1fr; padding:16px; gap:20px }
+}
+
+/* Keep artwork within the compact dimensions used by the Stitch form. */
+.transaction-detail-screen .detail-header img { flex:0 0 36px; width:36px; height:36px; object-fit:contain }
+.transaction-detail-screen .detail-summary img { flex:0 0 48px; width:48px; height:48px; object-fit:cover }
+.transaction-detail-screen .detail-categories button img { flex:0 0 32px; width:32px; height:32px; max-width:32px; object-fit:cover }
+.transaction-detail-screen .detail-categories button { min-width:0; min-height:46px; overflow-wrap:anywhere }
+.transaction-detail-screen .detail-left,
+.transaction-detail-screen .detail-right,
+.transaction-detail-screen .detail-pair > label { min-width:0 }
+.transaction-detail-screen .detail-card input,
+.transaction-detail-screen .detail-card select { max-width:100%; min-width:0 }
+.transaction-detail-screen .detail-amount-box { display:grid; gap:4px; font:400 12px/16px 'Varela Round',sans-serif; color:#575752 }
+.transaction-detail-screen .detail-amount { border:0; padding:0; font:600 28px/34px Fredoka,sans-serif }
+.transaction-detail-screen .detail-amount::-webkit-inner-spin-button,
+.transaction-detail-screen .detail-amount::-webkit-outer-spin-button { -webkit-appearance:none; margin:0 }
+.transaction-detail-screen .detail-amount { appearance:textfield }
+@media(max-width:760px) {
+ .transaction-detail-screen .detail-header img { display:none }
+ .transaction-detail-screen .detail-pair { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

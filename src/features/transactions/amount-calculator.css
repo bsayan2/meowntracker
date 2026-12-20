@@ -1,0 +1,16 @@
+.amount-calculator { display:grid; gap:10px; min-width:0; padding:20px; border:1px solid #deded9; border-radius:20px; background:#f6f6f3 }
+.amount-calculator-heading { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.amount-calculator-heading label { color:#575752; font:600 13px Fredoka,sans-serif }
+.amount-calculator-heading button { display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border:1px solid #deded9; border-radius:999px; background:white; font:600 12px Fredoka,sans-serif }
+.amount-calculator-input { display:flex; align-items:center; gap:8px; min-width:0 }
+.amount-calculator-input b { font:700 36px Fredoka,sans-serif }
+.amount-calculator .amount-calculator-input input { min-width:0; width:100%; padding:0; border:0; outline:0; background:transparent; font:700 38px Fredoka,sans-serif; font-variant-numeric:tabular-nums }
+.amount-calculator-preview { min-height:18px; margin:0; color:#575752; font:600 11px 'Source Code Pro',monospace; overflow-wrap:anywhere }
+.amount-calculator-pad { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
+.amount-calculator-pad button { min-height:42px; border:1px solid #deded9; border-radius:10px; background:white; font:600 17px Fredoka,sans-serif }
+.amount-calculator-pad button:nth-child(4n) { background:#eaeae7 }
+.amount-calculator-pad button.clear { background:#ffe0db; color:#912020 }
+.amount-calculator-pad button.equals { background:#151515; color:white }
+.amount-calculator-pad button.plus { background:#dcf8e8; color:#14532d }
+.amount-calculator .quick-amounts { margin:0 }
+@media(max-width:760px) { .amount-calculator { padding:16px } .amount-calculator .amount-calculator-input input { font-size:30px } .amount-calculator-input b { font-size:30px } }

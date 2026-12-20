@@ -1,0 +1,28 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./index.css";
+import "./detail-layout.css";
+import "./home-dashboard.css";
+
+const rootElement = document.getElementById("root");
+if (!rootElement) throw new Error("App root element is missing.");
+const root = createRoot(rootElement);
+
+void import("./App.tsx")
+  .then(({ default: App }) => {
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  })
+  .catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    root.render(
+      <main style={{ maxWidth: 640, margin: "4rem auto", padding: "1rem" }}>
+        <h1>MeownTracker setup needed</h1>
+        <p>{message}</p>
+        <p>See the setup guide for your Firebase project and config file.</p>
+      </main>,
+    );
+  });

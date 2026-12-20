@@ -1,0 +1,58 @@
+# Set up and deploy your own MeownTracker
+
+Every installation uses a Firebase project you control. Choose the prebuilt package or build from source, then complete the shared Firebase setup and verification steps. No prebuilt release has been published yet.
+
+## Firebase setup for both paths
+
+1. In the [Firebase console](https://console.firebase.google.com/), create a project and note its **project ID**.
+2. In Project settings > General > Your apps, register a **Web app**. Copy the web app's `firebaseConfig` fields.
+3. Enable **Google** in Authentication > Sign-in method. In Authentication > Settings > Authorized domains, add any custom Hosting domain you use. Add `localhost` if you will run locally and it is absent.
+4. Create the `(default)` Cloud Firestore database in production mode. Choose its region deliberately.
+
+The web config is public browser configuration. Keep service account credentials and CLI tokens separate.
+
+## Path A: install the prebuilt app
+
+1. Download and extract a published MeownTracker prebuilt package. Its root should contain `PREBUILT-README.md`, `firebase.json`, `firestore.rules`, `firebase-config.example.json`, and `dist/index.html`.
+2. Copy `firebase-config.example.json` to `dist/firebase-config.json`. Fill it with values from **your** registered Firebase web app. At minimum, `apiKey`, `authDomain`, `projectId`, and `appId` must be nonempty. Include `storageBucket`, `messagingSenderId`, and `measurementId` if supplied. Confirm `projectId` equals the ID you intend to deploy to.
+3. Open a terminal in the extracted package root. Install [Firebase CLI](https://firebase.google.com/docs/cli) if needed, then run `firebase login` and `firebase projects:list`. No source build is required.
+4. Deploy rules first, then Hosting:
+
+```powershell
+firebase deploy --only firestore:rules --project YOUR_PROJECT_ID
+firebase deploy --only hosting --project YOUR_PROJECT_ID
+```
+
+Open the reported Hosting URL and verify sign-in and a test transaction. Keep your filled config file with your private installation files for upgrades. The values are visible to visitors of your site.
+
+## Path B: build from source
+
+1. Install Git and Node.js (CI uses Node 26). Clone or fork the repository, then run `npm ci`.
+2. Copy `firebase-config.example.json` to `public/firebase-config.json` and fill it with your Firebase web app values. The file is ignored by Git. Confirm its `projectId` matches your project.
+3. Run `npm run dev` for local use. Run `npm run check` to lint, test, and create `dist`. Vite copies `public/firebase-config.json` to `dist/firebase-config.json`; you can change the latter without rebuilding JavaScript.
+4. Run `firebase login` and `firebase projects:list`. Deploy the rules and Hosting with the same two commands shown in Path A. Always pass `--project YOUR_PROJECT_ID`.
+
+Keep `public/firebase-config.json` and deployment credentials out of Git. The repository has no default Firebase project.
+
+## Verify the installation
+
+Check that `https://YOUR_PROJECT_ID.web.app/firebase-config.json` returns the expected `projectId`. Sign in, add an account and expense, and confirm they appear in a second browser profile signed in with the same Google account. Check that another account has a separate ledger. Test a transfer and balance adjustment. Validate Firestore rules with the Emulator before storing important data.
+
+Accounts and transactions sync. Scheduled bills and preferences remain browser-local. Export a JSON backup before any legacy import or major upgrade. JSON backup import is not yet supported.
+
+## Update an installation
+
+For a prebuilt installation, extract the new package and copy your existing `firebase-config.json` into its `dist` directory. For a source installation, update the checkout, retain your ignored `public/firebase-config.json`, and run `npm ci` and `npm run check`. Review changed rules and deploy them before Hosting. Use the same `--project` value for both deployments.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| “MeownTracker setup needed” | Open `/firebase-config.json` directly. It must return valid JSON, not `index.html`; check the file's location and required fields. |
+| `auth/unauthorized-domain` | Add the exact site hostname in Authentication > Settings > Authorized domains. |
+| Workspace setup or `permission-denied` | Confirm `projectId`, the Firestore database, the signed-in Google account, and that `firestore.rules` was deployed to the same project. |
+| Site shows another project's ledger | Check the deployed `/firebase-config.json` and redeploy the correct file to your project. |
+| Same account does not sync on two devices | Confirm both use the same Google UID and Firebase project. Bills and preferences are local only. |
+| Firebase CLI cannot access the project | Run `firebase projects:list`, verify your CLI login account, and use `--project YOUR_PROJECT_ID`. |
+
+Official references: [Firebase Hosting](https://firebase.google.com/docs/hosting/quickstart), [Firebase web configuration](https://firebase.google.com/docs/projects/learn-more), and [Firestore rules](https://firebase.google.com/docs/firestore/security/get-started).
