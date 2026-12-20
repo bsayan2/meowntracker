@@ -38,7 +38,7 @@ Keep `public/firebase-config.json` and deployment credentials out of Git. The re
 
 Check that `https://YOUR_PROJECT_ID.web.app/firebase-config.json` returns the expected `projectId`. Sign in, add an account and expense, and confirm they appear in a second browser profile signed in with the same Google account. Check that another account has a separate ledger. Test a transfer and balance adjustment. Validate Firestore rules with the Emulator before storing important data.
 
-Accounts and transactions sync. Scheduled bills and preferences remain browser-local. Export a JSON backup before any legacy import or major upgrade. JSON backup import is not yet supported.
+Accounts and transactions sync. Scheduled bills and preferences remain browser-local. Old browser-only ledger data is discarded. Export a JSON backup before a major upgrade. JSON backup import is not yet supported.
 
 ## Update an installation
 

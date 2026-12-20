@@ -19,6 +19,7 @@ export function validateTransaction(transaction: Omit<Transaction, "id">, accoun
   const source = accounts.find(account => account.id === transaction.sourceAccountId && !account.archived);
   const destination = accounts.find(account => account.id === transaction.destinationAccountId && !account.archived);
   if (transaction.type === "EXPENSE" && (!source || transaction.destinationAccountId)) throw new Error("Choose one active source account.");
+  if (transaction.type === "EXPENSE" && source?.type === "investment" && !(transaction.category === "Balance adjustment" && transaction.note === "Balance adjustment")) throw new Error("Investment accounts cannot pay expenses. Transfer funds to a bank or cash account first.");
   if (transaction.type === "INCOME" && (!destination || transaction.sourceAccountId)) throw new Error("Choose one active receiving account.");
   if (transaction.type === "TRANSFER" && (!source || !destination || source.id === destination.id)) throw new Error("Choose two different active accounts.");
   if (!["EXPENSE", "INCOME", "TRANSFER"].includes(transaction.type)) throw new Error("Invalid transaction type.");

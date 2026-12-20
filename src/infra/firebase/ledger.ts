@@ -1,22 +1,23 @@
 import { collection, doc, onSnapshot, runTransaction, type Unsubscribe } from "firebase/firestore";
 import { db } from "./firebase";
-import { balanceAdjustment, prepareLegacyLedger, validateTransaction, withBalances } from "../../domain/ledger";
+import { balanceAdjustment, validateTransaction, withBalances } from "../../domain/ledger";
 import type { Account, FinanceState, Transaction } from "../../state/FinanceStore";
 
 const accountsPath = (uid: string) => collection(db, "users", uid, "accounts");
 const transactionsPath = (uid: string) => collection(db, "users", uid, "transactions");
-const markerPath = (uid: string) => doc(db, "users", uid, "data", "ledgerMigration");
 const clean = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export function subscribeLedger(uid: string, onChange: (state: FinanceState) => void, onError: (error: Error) => void): Unsubscribe {
   let accounts: Account[] | undefined;
   let transactions: Transaction[] | undefined;
   const publish = () => { if (accounts && transactions) onChange(withBalances(accounts, transactions)); };
-  const stopAccounts = onSnapshot(accountsPath(uid), snapshot => {
+  const stopAccounts = onSnapshot(accountsPath(uid), { includeMetadataChanges: true }, snapshot => {
+    if (snapshot.metadata.fromCache) return;
     accounts = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as Account);
     publish();
   }, onError);
-  const stopTransactions = onSnapshot(transactionsPath(uid), snapshot => {
+  const stopTransactions = onSnapshot(transactionsPath(uid), { includeMetadataChanges: true }, snapshot => {
+    if (snapshot.metadata.fromCache) return;
     transactions = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as Transaction);
     publish();
   }, onError);
@@ -34,7 +35,7 @@ export async function ensureCashWallet(uid: string): Promise<void> {
 export async function createCloudAccount(uid: string, input: Omit<Account, "id" | "currentBalanceMinor">): Promise<void> {
   if (!input.name.trim() || !Number.isSafeInteger(input.openingBalanceMinor) || input.openingBalanceMinor < 0) throw new Error("Enter a valid account name and opening balance.");
   await runTransaction(db, async tx => {
-    tx.set(doc(accountsPath(uid)), clean({ ...input, name: input.name.trim(), currentBalanceMinor: input.openingBalanceMinor, version: 1 }));
+    tx.set(doc(accountsPath(uid)), clean({ ...input, name: input.name.trim(), paymentModes: input.type === "investment" ? [] : input.paymentModes, currentBalanceMinor: input.openingBalanceMinor, version: 1 }));
   });
 }
 
@@ -45,7 +46,8 @@ export async function updateCloudAccount(uid: string, id: string, changes: Parti
     if (!old.exists()) throw new Error("Account no longer exists.");
     const { currentBalanceMinor: _derived, ...stored } = changes;
     void _derived;
-    tx.update(ref, { ...clean(stored), version: (old.data().version ?? 1) + 1 });
+    const nextType = stored.type ?? old.data().type;
+    tx.update(ref, { ...clean(stored), ...(nextType === "investment" ? { paymentModes: [] } : {}), version: (old.data().version ?? 1) + 1 });
   });
 }
 
@@ -114,18 +116,5 @@ export async function setCloudAccountBalance(uid: string, account: Account, targ
     if (!adjustment) return;
     tx.update(ref, { currentBalanceMinor: target, version: (snapshot.data().version ?? 1) + 1 });
     tx.set(doc(transactionsPath(uid)), { ...adjustment, version: 1 });
-  });
-}
-
-export async function importLegacyLedger(uid: string, old: FinanceState): Promise<void> {
-  const prepared = prepareLegacyLedger(old);
-  if (prepared.accounts.length + prepared.transactions.length > 400) throw new Error("This browser ledger is too large for one-step import. Export a JSON backup first.");
-  await runTransaction(db, async tx => {
-    if ((await tx.get(markerPath(uid))).exists()) throw new Error("This account has already imported browser data.");
-    const wallet = await tx.get(doc(accountsPath(uid), "cash-wallet"));
-    if (wallet.exists() && wallet.data().openingBalanceMinor !== 0) throw new Error("Cloud ledger already has data. Import cancelled.");
-    for (const account of prepared.accounts) tx.set(doc(accountsPath(uid), account.id), clean({ ...account, version: 1 }));
-    for (const transaction of prepared.transactions) tx.set(doc(transactionsPath(uid), transaction.id), { ...clean(transaction), version: 1 });
-    tx.set(markerPath(uid), { importedAt: new Date().toISOString(), accountCount: prepared.accounts.length, transactionCount: prepared.transactions.length });
   });
 }

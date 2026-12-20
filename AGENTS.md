@@ -41,8 +41,9 @@ No deployment has been verified merely because a build succeeds. If project acce
 
 - React, TypeScript and Vite serve a static client. `src/infra/firebase/runtimeConfig.ts` loads the public config before Firebase initializes. Google sign-in gates the app.
 - `App.tsx` creates a `Main` workspace and owner membership. `src/infra/firebase/ledger.ts` is the active account and transaction adapter under `users/{uid}`. Older workspace-scoped account and transaction adapters are unused.
-- The `meowntracker-finance-v1` browser key is read only for explicit legacy import. Bills use `meown-bills-<workspaceId>` and preferences use `meown-prefs-<uid>` in local storage. A workspace ID in a key does not make that data cloud-backed.
+- The old `meowntracker-finance-v1` browser ledger is discarded on load. Firestore ledger data uses memory-only caching and waits for a server snapshot. Bills use `meown-bills-<workspaceId>` and preferences use `meown-prefs-<uid>` in local storage. A workspace ID in a key does not make that data cloud-backed.
 - Money is stored as integer paise. Income credits an account, expense debits one, and transfer debits and credits two accounts. Edits and deletes reverse earlier balance effects atomically. Changing a current balance creates an income or expense adjustment.
+- Investment accounts are separate from bank and cash totals. They have no payment modes, cannot fund ordinary expenses or scheduled bills, and can participate in transfers. Manual value changes still create balance adjustment entries.
 - `personal` and `family` are transaction tags, not access boundaries. One Google UID syncs across devices; different UIDs have separate ledgers. Accounts, categories, and payment modes remain configurable. Do not seed sample transactions or real bank names as user data.
 
 ## Development practice

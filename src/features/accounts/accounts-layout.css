@@ -4,10 +4,11 @@
 .accounts-heading > div:last-child { display:flex; gap:8px; flex:none }
 .accounts-heading button,.accounts-add-actions button { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid #deded9; border-radius:999px; padding:10px 16px; background:white; font:600 14px Fredoka,sans-serif }
 .accounts-heading .primary-button,.accounts-add-actions .primary-button { border:0; background:#c81e1e; color:white }
-.accounts-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:24px }
+.accounts-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:24px }
 .accounts-summary article { display:grid; gap:6px; padding:16px; border-radius:20px; background:#dcfce7; min-width:0 }
 .accounts-summary article:nth-child(2) { background:#141414; color:#fde047 }
-.accounts-summary article:nth-child(3) { background:white; border:1px solid #deded9; color:#c81e1e }
+.accounts-summary article:nth-child(3) { background:#e8eefc; color:#253b72 }
+.accounts-summary article:nth-child(4) { background:white; border:1px solid #deded9; color:#c81e1e }
 .accounts-summary small { font-size:12px }
 .accounts-summary strong { font:700 28px/34px Fredoka,sans-serif; font-variant-numeric:tabular-nums }
 .accounts-add { display:grid; gap:16px; padding:24px; margin-bottom:24px; border:2px solid #c81e1e; border-radius:20px; background:white }
@@ -25,6 +26,8 @@
 .accounts-design button.account-card:hover { border-color:#c81e1e }
 .account-card-top > span:nth-child(2) { display:grid; gap:3px; min-width:0 }
 .accounts-design .account-card .account-name { font:700 18px Fredoka,sans-serif }
+.accounts-design .account-card.account-investment { background:#f8faff; border-color:#cdd8ee }
+.accounts-design .account-card.account-investment .account-symbol { background:#e8eefc; color:#253b72 }
 .accounts-design .account-card .account-mode { padding:6px 10px; font-size:12px }
 .accounts-design .account-card-top { grid-template-columns:44px minmax(0,1fr) auto }
 .accounts-design .account-card-top strong { font:600 20px Fredoka,sans-serif }
@@ -102,4 +105,10 @@
  .account-detail-summary { grid-template-columns:44px minmax(0,1fr); padding:16px }
  .account-detail-summary b { grid-column:2; font-size:19px }
  .account-detail-form { padding:16px }
+}
+@media(max-width:760px) {
+ .accounts-design .accounts-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0 16px }
+ .accounts-design .accounts-summary article { min-width:0; padding:12px }
+ .accounts-design .accounts-summary strong { font-size:18px; line-height:22px; overflow-wrap:anywhere }
+ .accounts-design .accounts-grid { margin-top:0 }
 }

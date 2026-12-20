@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { collection, getDocs, runTransaction } from "firebase/firestore";
 import { db } from "../infra/firebase/firebase";
-import { addCloudTransaction, createCloudAccount, deleteCloudTransaction, ensureCashWallet, importLegacyLedger, setCloudAccountBalance, subscribeLedger, updateCloudAccount, updateCloudTransaction } from "../infra/firebase/ledger";
+import { addCloudTransaction, createCloudAccount, deleteCloudTransaction, ensureCashWallet, setCloudAccountBalance, subscribeLedger, updateCloudAccount, updateCloudTransaction } from "../infra/firebase/ledger";
 
 export type PaymentMode = { id: string; name: string; enabled: boolean };
 export type Account = {
@@ -56,25 +56,6 @@ const initialState: FinanceState = {
 };
 const paymentModeNames = ["UPI", "Debit Card", "Credit Card"];
 
-function loadState(): FinanceState {
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (!saved) return initialState;
-    const parsed = JSON.parse(saved) as FinanceState;
-    if (!Array.isArray(parsed.accounts) || !Array.isArray(parsed.transactions)) return initialState;
-    return {
-      transactions: parsed.transactions,
-      accounts: parsed.accounts.map(account =>
-        account.type === "cash" && !account.paymentModes?.length
-          ? { ...account, paymentModes: [{ id: "cash", name: "Cash", enabled: true }] }
-          : account,
-      ),
-    };
-  } catch {
-    return initialState;
-  }
-}
-
 // Apply or reverse one transaction. Balances are stored in minor units to avoid float drift.
 function applyBalance(accounts: Account[], transaction: Transaction, direction: 1 | -1): Account[] {
   const sourceDelta = transaction.type === "INCOME" ? 0 : -transaction.amountMinor;
@@ -109,13 +90,10 @@ export function FinanceProvider({ children, uid }: { children: ReactNode; uid: s
   const [state, setState] = useState<FinanceState>(initialState);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  const [legacy, setLegacy] = useState<FinanceState | null>(null);
-  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     let active = true;
-    const saved = localStorage.getItem(storageKey);
-    if (saved) setLegacy(loadState());
+    localStorage.removeItem(storageKey);
     const unsubscribe = subscribeLedger(uid, next => {
       if (!active) return;
       setState(next);
@@ -166,22 +144,9 @@ export function FinanceProvider({ children, uid }: { children: ReactNode; uid: s
     },
   }), [state, uid]);
 
-  async function importLegacy() {
-    if (!legacy || importing) return;
-    setImporting(true);
-    setError("");
-    try {
-      await importLegacyLedger(uid, legacy);
-      localStorage.removeItem(storageKey);
-      setLegacy(null);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
-    finally { setImporting(false); }
-  }
-
   if (!ready) return <main className="auth-shell"><section className="auth-panel">{error || "Loading ledger..."}</section></main>;
   return <FinanceContext.Provider value={store}>
     {error && <p role="alert" className="error">{error}</p>}
-    {legacy && <div className="legacy-import" role="status">Browser ledger found ({legacy.accounts.length} accounts, {legacy.transactions.length} entries). Import it into this Google account only if it belongs to you. <button disabled={importing || state.transactions.length > 0 || state.accounts.some(account => account.id !== "cash-wallet")} onClick={() => void importLegacy()}>{importing ? "Importing..." : "Import browser ledger"}</button><button onClick={() => setLegacy(null)}>Dismiss</button></div>}
     {children}
   </FinanceContext.Provider>;
 }

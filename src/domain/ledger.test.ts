@@ -4,6 +4,7 @@ import type { Account, FinanceState, Transaction } from "../state/FinanceStore";
 
 const bank: Account = { id: "bank", name: "Bank", type: "bank", openingBalanceMinor: 10000, currentBalanceMinor: 10000, paymentModes: [] };
 const cash: Account = { ...bank, id: "cash", name: "Cash", openingBalanceMinor: 0, currentBalanceMinor: 0 };
+const investment: Account = { ...bank, id: "investment", name: "Investment", type: "investment", openingBalanceMinor: 0, currentBalanceMinor: 0, paymentModes: [{ id: "legacy", name: "Legacy mode", enabled: true }] };
 const transfer: Transaction = { id: "t", type: "TRANSFER", amountMinor: 2500, sourceAccountId: "bank", destinationAccountId: "cash", note: "", date: "2026-12-20", scope: "family" };
 
 describe("ledger balances", () => {
@@ -14,6 +15,11 @@ describe("ledger balances", () => {
   });
   it("rejects a same-account transfer", () => {
     expect(() => validateTransaction({ ...transfer, destinationAccountId: "bank" }, [bank, cash])).toThrow();
+  });
+  it("keeps investment accounts out of expense payments while allowing transfers", () => {
+    expect(() => validateTransaction({ ...transfer, type: "EXPENSE", sourceAccountId: "investment", destinationAccountId: undefined, paymentModeId: "legacy" }, [investment])).toThrow(/Investment accounts cannot pay expenses/);
+    expect(() => validateTransaction({ ...transfer, destinationAccountId: "investment" }, [bank, investment])).not.toThrow();
+    expect(() => validateTransaction({ ...transfer, sourceAccountId: "investment", destinationAccountId: "bank" }, [bank, investment])).not.toThrow();
   });
   it("records a later balance change as income or expense, and skips a zero change", () => {
     expect(balanceAdjustment("bank", 10000, 7500, "2026-12-20")?.type).toBe("EXPENSE");

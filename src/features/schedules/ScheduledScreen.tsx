@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useFinance } from "../../state/FinanceStore";
 import { rupees, type Preferences } from "../../state/preferences";
 import { billDueThisMonth, billMonth, billPaidThisMonth, type RecurringBill } from "../../domain/bills";
@@ -27,7 +27,7 @@ export function ScheduledScreen({workspaceId,prefs}:{workspaceId:string;prefs:Pr
    <label>Bill name<input required value={name} onChange={e=>setName(e.target.value)}/></label>
    <label>Amount (INR)<input required type="number" min=".01" step=".01" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
    <label>Due date<input required type="date" value={due} onChange={e=>setDue(e.target.value)}/></label>
-   <label>Account<select value={account} onChange={e=>{setAccount(e.target.value);setMode("")}}><option value="">Choose account</option>{accounts.filter(a=>!a.archived).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+   <label>Account<select value={account} onChange={e=>{setAccount(e.target.value);setMode("")}}><option value="">Choose account</option>{accounts.filter(a=>!a.archived&&a.type!=="investment").map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
    <label>Payment mode<select value={mode} onChange={e=>setMode(e.target.value)}><option value="">Choose mode</option>{accounts.find(a=>a.id===account)?.paymentModes.filter(m=>m.enabled).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
    <label>Subcategory<input value={sub} onChange={e=>setSub(e.target.value)} placeholder="Rent"/></label>
    <label><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> Autopay enabled</label>

@@ -19,7 +19,9 @@ The Firebase web config contains public client identifiers. Authentication and F
 
 Accounts and transactions live under `users/{uid}` in Firestore. The same Google account sees its ledger on multiple devices; different Google accounts have separate ledgers. `Personal` and `Family` are transaction tags. Scheduled bills and preferences still live in browser local storage and do not sync.
 
-Balances use integer paise. Opening balances can be arbitrary; later manual balance changes create an income or expense adjustment. Transfers move money between accounts. JSON and CSV export are available, while JSON backup import is not implemented. An older browser-only ledger can be explicitly imported into an empty cloud ledger.
+Balances use integer paise. Opening balances can be arbitrary; later manual balance changes create an income or expense adjustment. Transfers move money between accounts. JSON and CSV export are available, while JSON backup import is not implemented. Old browser-only ledger data is discarded when the app loads.
+
+Investment accounts are shown separately from bank and cash balances. They have no payment modes and cannot pay expenses or scheduled bills; transfers can move money into or out of them.
 
 ## Development
 

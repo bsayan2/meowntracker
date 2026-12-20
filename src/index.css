@@ -35,6 +35,7 @@ h1, h2, h3, h4 { margin: 0; }
 .app-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid #e2e2de; }
 .user-actions { display: flex; align-items: center; gap: 12px; }
 .user-actions img { width: 36px; height: 36px; border-radius: 50%; }
+.user-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #f4f4f1; border: 1px solid #d0d0cb; color: #333; }
 .user-actions button, .ghost-button { border: 1px solid #d0d0cb; border-radius: 999px; padding: 8px 14px; background: transparent; color: #111; }
 .welcome-card { max-width: 680px; margin-top: 72px; padding: 36px; border-radius: 24px; background: #dcfce7; }
 .welcome-card h2 { font-size: 32px; }

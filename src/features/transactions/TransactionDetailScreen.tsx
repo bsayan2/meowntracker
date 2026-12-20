@@ -22,7 +22,7 @@ function localDate() {
 
 export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, initialType, initialCategory, initialSpace = "personal" }: Props) {
   const { addTransaction, updateTransaction, deleteTransaction } = useFinance();
-  const firstAccount = accounts.find(account => !account.archived && account.paymentModes.some(mode => mode.enabled));
+  const firstAccount = accounts.find(account => !account.archived && account.type !== "investment" && account.paymentModes.some(mode => mode.enabled));
   const startingType = transaction?.type || initialType || "EXPENSE";
   const expenseNames = Object.keys(prefs.expenses);
   const startingCategory = transaction?.category || (startingType === "INCOME" ? prefs.incomes[0] : initialCategory || expenseNames[0]);
@@ -39,7 +39,7 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const selectedAccount = accounts.find(account => account.id === accountId);
-  const activeModes = selectedAccount?.paymentModes.filter(item => item.enabled) || [];
+  const activeModes = selectedAccount?.type === "investment" ? [] : selectedAccount?.paymentModes.filter(item => item.enabled) || [];
 
   function selectType(nextType: TransactionType) {
     setType(nextType);
@@ -48,7 +48,7 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
     setSubcategory((nextType === "INCOME" ? prefs.incomeSubs?.[nextCategory] : prefs.expenses[nextCategory])?.[0] || "");
     if (nextType === "INCOME") setAccountId(transaction?.destinationAccountId || "");
     else {
-      const account = selectedAccount && !selectedAccount.archived ? selectedAccount : firstAccount;
+      const account = selectedAccount && !selectedAccount.archived && (nextType !== "EXPENSE" || selectedAccount.type !== "investment") ? selectedAccount : firstAccount;
       setAccountId(account?.id || "");
       setMode(nextType === "EXPENSE" ? account?.paymentModes.find(item => item.enabled)?.id || "" : "");
     }
@@ -61,6 +61,9 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) { setError("Enter an amount greater than zero."); return; }
     if (!accountId || !date || (type === "TRANSFER" && (!destination || destination === accountId))) {
       setError("Choose the required accounts and date."); return;
+    }
+    if (type === "EXPENSE" && selectedAccount?.type === "investment") {
+      setError("Investment accounts cannot pay expenses. Transfer funds to a bank or cash account first."); return;
     }
     if (type === "EXPENSE" && !activeModes.some(item => item.id === mode)) {
       setError("Choose an active payment mode for this account."); return;
@@ -112,7 +115,7 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
         <label>Merchant or note<input value={note} onChange={e=>setNote(e.target.value)} placeholder="Optional note" /></label>
         <div className="detail-pair"><label>Date<input type="date" value={date} onChange={e=>setDate(e.target.value)} /></label>
         <label>Space<select value={scope} onChange={e=>setScope(e.target.value as "personal"|"family")}><option value="personal">Personal</option><option value="family">Family</option></select></label></div>
-        <div className="detail-pair"><label>{type==="INCOME"?"Deposited to":type==="TRANSFER"?"From account":"Paid from"}<select value={accountId} onChange={e=>{setAccountId(e.target.value);setMode(accounts.find(a=>a.id===e.target.value)?.paymentModes.find(m=>m.enabled)?.id||"")}}><option value="">Choose account</option>{accounts.filter(a=>!a.archived||a.id===accountId).map(a=><option key={a.id} value={a.id}>{a.name}{a.archived?" (deleted)":""}</option>)}</select></label>
+        <div className="detail-pair"><label>{type==="INCOME"?"Deposited to":type==="TRANSFER"?"From account":"Paid from"}<select value={accountId} onChange={e=>{setAccountId(e.target.value);setMode(accounts.find(a=>a.id===e.target.value)?.paymentModes.find(m=>m.enabled)?.id||"")}}><option value="">Choose account</option>{accounts.filter(a=>(!a.archived||a.id===accountId)&&(type!=="EXPENSE"||a.type!=="investment"||a.id===accountId)).map(a=><option key={a.id} value={a.id}>{a.name}{a.archived?" (deleted)":""}</option>)}</select></label>
         {type==="EXPENSE" && <label>Payment mode<select value={mode} onChange={e=>setMode(e.target.value)}><option value="">Choose mode</option>{activeModes.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
         {type==="TRANSFER" && <label>To account<select value={destination} onChange={e=>setDestination(e.target.value)}><option value="">Choose account</option>{accounts.filter(a=>a.id!==accountId&&(!a.archived||a.id===destination)).map(a=><option key={a.id} value={a.id}>{a.name}{a.archived?" (deleted)":""}</option>)}</select></label>}</div>
         {type==="EXPENSE"&&accountId&&!accounts.find(a=>a.id===accountId)?.paymentModes.some(m=>m.enabled)&&<p className="detail-mode-warning">No active payment modes — use Transfer to Cash or another bank.</p>}
