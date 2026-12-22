@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { Calculator } from "lucide-react";
-import { evaluateAmountExpression } from "../../domain/calculator";
-import { rupees } from "../../state/preferences";
+import { evaluateAmountExpression } from "./calculator";
+import { rupees } from "../../shared/formatMoney";
 import "./amount-calculator.css";
 
 const keys = ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "C", "0", "=", "+"];

@@ -1,16 +1,15 @@
 ﻿import { useState } from "react";
-import { useFinance, type Transaction } from "../../state/FinanceStore";
-import { categoryImages, rupees, type Preferences, type Space } from "../../state/preferences";
-import { TransactionDetailScreen } from "../transactions/TransactionDetailScreen";
-import { billDueThisMonth, billPaidThisMonth, type RecurringBill } from "../../domain/bills";
+import { useFinance } from "../../shared/finance/FinanceProvider";
+import type { Transaction } from "../../shared/models/finance";
+import { rupees } from "../../shared/formatMoney";
+import { categoryImages, type Preferences, type Space } from "../../shared/models/preferences";
+import type { Schedule } from "../../shared/models/schedule";
 import { EyeOff, Settings } from "lucide-react";
 
-type Props={prefs:Preferences;space:Space;onSpace:(s:Space)=>void;onPrivacy:()=>void;onAdd:(category?:string)=>void;onHistory:()=>void;onSettings?:()=>void;workspaceId?:string};
-export function HomeScreen({prefs,onAdd,onHistory,onSettings,workspaceId}:Props) {
- const {transactions,accounts}=useFinance();
+type Props={prefs:Preferences;space:Space;onSpace:(s:Space)=>void;onPrivacy:()=>void;onAdd:(category?:string)=>void;onHistory:()=>void;onSettings?:()=>void;schedules:Schedule[];onSelectTransaction:(transaction:Transaction)=>void};
+export function HomeScreen({prefs,onAdd,onHistory,onSettings,schedules,onSelectTransaction}:Props) {
+ const {transactions}=useFinance();
  const [filter,setFilter]=useState<"All"|"Expenses"|"Income">("All");
- const [selected,setSelected]=useState<Transaction|null>(null);
- if(selected)return <TransactionDetailScreen prefs={prefs} transaction={selected} accounts={accounts} onBack={()=>setSelected(null)}/>;
  const now=new Date(), week=new Date(now);week.setHours(0,0,0,0);week.setDate(week.getDate()-(week.getDay()+6)%7);
  const ledger=[...transactions].sort((a,b)=>b.date.localeCompare(a.date));
  const spending=ledger.filter(t=>t.type==="EXPENSE"&&new Date(t.date)<=now);
@@ -20,11 +19,10 @@ export function HomeScreen({prefs,onAdd,onHistory,onSettings,workspaceId}:Props)
  const today=spending.filter(t=>new Date(t.date).toDateString()===now.toDateString()).reduce((s,t)=>s+t.amountMinor,0);
  const display=(n:number)=>prefs.privacy?"••••":rupees(n);
  const categories=Object.entries(monthly.reduce<Record<string,number>>((acc,t)=>{const k=t.category||"Other";acc[k]=(acc[k]||0)+t.amountMinor;return acc},{})).sort((a,b)=>b[1]-a[1]).slice(0,3);
- let bills:RecurringBill[]=[];
- try{bills=JSON.parse(localStorage.getItem("meown-bills-"+workspaceId)||"[]")}catch{/* Ignore invalid local bill data. */}
+ const upcoming=schedules.filter(item=>item.active&&item.type==="EXPENSE"&&item.nextDueDate<=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-31`);
  const recent=ledger.filter(t=>filter==="All"||t.type===(filter==="Expenses"?"EXPENSE":"INCOME")).slice(0,10);
  const days=Object.entries(ledger.reduce<Record<string,Transaction[]>>((out,t)=>{const day=t.date.slice(0,10);(out[day]??=[]).push(t);return out},{})).sort(([a],[b])=>b.localeCompare(a));
- const row=(t:Transaction)=><button className="dashboard-row" key={t.id} onClick={()=>setSelected(t)}><img src={prefs.categoryIcons?.[t.category||""]||categoryImages[t.category||""]||"/assets/image_8.png"} alt=""/><span><strong>{t.note||t.category||t.type}</strong><small>{[t.category,t.subcategory,t.scope,new Date(t.date).toLocaleString("en-IN",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})].filter(Boolean).join(" · ")}</small></span><b className={t.type==="INCOME"?"positive":"negative"}>{t.type==="INCOME"?"+":t.type==="EXPENSE"?"−":""}{display(t.amountMinor)}</b></button>;
+ const row=(t:Transaction)=><button className="dashboard-row" key={t.id} onClick={()=>onSelectTransaction(t)}><img src={prefs.categoryIcons?.[t.category||""]||categoryImages[t.category||""]||"/assets/image_8.png"} alt=""/><span><strong>{t.note||t.category||t.type}</strong><small>{[t.category,t.subcategory,t.scope,new Date(t.date).toLocaleString("en-IN",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})].filter(Boolean).join(" · ")}</small></span><b className={t.type==="INCOME"?"positive":"negative"}>{t.type==="INCOME"?"+":t.type==="EXPENSE"?"−":""}{display(t.amountMinor)}</b></button>;
  return <section className="home-screen dashboard-page">
    <p className="dashboard-period">{now.toLocaleDateString("en-IN",{month:"long",year:"numeric"})} overview</p>
    <div className="dashboard-kpis">
@@ -42,6 +40,6 @@ export function HomeScreen({prefs,onAdd,onHistory,onSettings,workspaceId}:Props)
    {recent.map(row)}<button className="dashboard-view-all" onClick={onHistory}>View all transactions →</button>
    </section><aside className="dashboard-side"><section className="dashboard-panel"><h2>Top categories</h2>
      {categories.length?categories.map(([n,v])=><div className="dashboard-category" key={n}><img src={prefs.categoryIcons?.[n]||categoryImages[n]||"/assets/image_8.png"} width={36} height={36} alt=""/><span>{n}</span><b>{display(v)}</b></div>):<p className="muted">No spending this month.</p>}
-   </section><section className="dashboard-bills"><h2>Scheduled bills</h2><strong>{display(bills.filter(b=>b.active&&!billPaidThisMonth(b,now)&&billDueThisMonth(b,now)).reduce((s,b)=>s+b.amount*100,0))} due</strong>{bills.filter(b=>b.active&&!billPaidThisMonth(b,now)&&billDueThisMonth(b,now)).slice(0,3).map(b=><small key={b.name}>{b.name}</small>)}</section></aside></div>
+   </section><section className="dashboard-bills"><h2>Scheduled expenses</h2><strong>{display(upcoming.reduce((s,item)=>s+item.amountMinor,0))} due</strong>{upcoming.slice(0,3).map(item=><small key={item.id}>{item.name}</small>)}</section></aside></div>
  </section>;
 }

@@ -6,12 +6,6 @@ export const categoryImages: Record<string, string> = { Food: "/assets/image_1.p
 export type Space = "personal" | "family";
 export const initialPrefs = { defaultSpace: "personal" as Space, privacy: false, budget: 0, alerts: true, expenses: expenseCategories, incomes: incomeCategories };
 export type Preferences = typeof initialPrefs & CategoryPreferences;
-export function loadPrefs(uid: string): Preferences {
-  try { return { ...initialPrefs, ...JSON.parse(localStorage.getItem("meown-prefs-"+uid) || "{}") }; }
-  catch { return initialPrefs; }
-}
-export const rupees = (minor: number) => new Intl.NumberFormat("en-IN", {style:"currency", currency:"INR", minimumFractionDigits:0, maximumFractionDigits:2}).format(minor/100);
-
 export type CategoryPreferences = {
   categoryIcons?: Record<string,string>;
   incomeSubs?: Record<string,string[]>;

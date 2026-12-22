@@ -19,10 +19,10 @@ The assistant should work through the available steps before requesting missing 
 3. **Configure Firebase services.** Enable Google in Authentication > Sign-in method. Add the deployed hostname under Authentication > Settings > Authorized domains when required. Create the `(default)` Firestore database in production mode. Ask the user to complete console steps that require their account.
 4. **Create the runtime config.** Copy `firebase-config.example.json` to `dist/firebase-config.json` for a prebuilt install or `public/firebase-config.json` for a source build. Enter the user's web app values; `apiKey`, `authDomain`, `projectId`, and `appId` are required. Verify that `projectId` matches the deployment target. Keep filled config out of reusable packages and Git.
 5. **Build source when applicable.** Run `npm ci` and `npm run check`. The build copies `public/firebase-config.json` into `dist`. A prebuilt install skips this step.
-6. **Deploy rules.** Review `firestore.rules`. With the user's Firebase CLI session, run `firebase deploy --only firestore:rules --project YOUR_PROJECT_ID`. Validate UID isolation with the Firestore Emulator. Do not loosen rules to work around a configuration error.
+6. **Deploy rules and indexes.** Review `firestore.rules` and `firestore.indexes.json`. With the user's Firebase CLI session, run `firebase deploy --only firestore:rules,firestore:indexes --project YOUR_PROJECT_ID`. Validate UID isolation with the Firestore Emulator. Do not loosen rules to work around a configuration error.
 7. **Deploy Hosting.** From the folder containing `firebase.json`, run `firebase deploy --only hosting --project YOUR_PROJECT_ID`. Check that the deployed `/firebase-config.json` returns JSON for the same project.
 8. **Verify the app.** Sign in with Google, create an account and transaction, and check them in a second browser profile using the same Google account. Confirm that a different Google account has a separate ledger. Test a transfer and manual balance adjustment.
-9. **Handoff.** Record the deployment URL, project ID, test results, and unresolved steps. Explain that bills and preferences remain in browser storage. Recommend a JSON export before importing legacy data or upgrading.
+9. **Handoff.** Record the deployment URL, project ID, test results, and unresolved steps. Explain that scheduled transactions run when the app opens or Sync now is pressed. Recommend a JSON export before importing legacy data or upgrading.
 
 No deployment has been verified merely because a build succeeds. If project access or web config is unavailable, complete local checks and ask for the missing project information.
 
@@ -34,14 +34,15 @@ No deployment has been verified merely because a build succeeds. If project acce
 | `auth/unauthorized-domain` | Add the exact site hostname to Authentication authorized domains and confirm Google sign-in is enabled. |
 | Workspace setup or `permission-denied` | Compare the config's `projectId`, CLI `--project`, Firestore database, signed-in UID, and deployed rules. Reproduce with the Emulator when possible. |
 | Data appears under the wrong project | Inspect the deployed config and redeploy the correct file. Do not merge ledgers automatically. |
-| Devices disagree | Confirm the same Google UID and Firebase project. Accounts and transactions sync; bills and preferences do not. |
+| Devices disagree | Confirm the same Google UID and Firebase project, and that current rules and indexes were deployed. Accounts, transactions, schedules, and preferences sync. |
 | CLI cannot access the project | Run `firebase projects:list` and check which account completed `firebase login`. |
 
 ## Architecture and financial rules
 
-- React, TypeScript and Vite serve a static client. `src/infra/firebase/runtimeConfig.ts` loads the public config before Firebase initializes. Google sign-in gates the app.
-- `App.tsx` creates a `Main` workspace and owner membership. `src/infra/firebase/ledger.ts` is the active account and transaction adapter under `users/{uid}`. Older workspace-scoped account and transaction adapters are unused.
-- The old `meowntracker-finance-v1` browser ledger is discarded on load. Firestore ledger data uses memory-only caching and waits for a server snapshot. Bills use `meown-bills-<workspaceId>` and preferences use `meown-prefs-<uid>` in local storage. A workspace ID in a key does not make that data cloud-backed.
+- React, TypeScript and Vite serve a static client. `src/shared/firebase/runtimeConfig.ts` loads the public config before Firebase initializes. Google sign-in gates the app.
+- Source is feature-first: `src/features` contains feature screens and related code; `src/shared` contains cross-feature models, finance rules, Firebase adapters, and `src/shared/firebase/queries.ts`; `src/app` composes features and coordinates sign-in and sync. See [source architecture](docs/source-architecture.md).
+- `src/app/useAppController.ts` coordinates sign-in, the `Main` workspace, preferences, and sync. `src/shared/firebase/ledger.ts` is the active account and transaction adapter under `users/{uid}`. The old workspace-scoped account and transaction adapters were removed.
+- The old `meowntracker-finance-v1` browser ledger is discarded on load. Firestore ledger data uses memory-only caching and waits for a server snapshot. Schedules and preferences now live under `users/{uid}` in Firestore. Old `meown-bills-<workspaceId>` entries migrate as paused expense schedules; old `meown-prefs-<uid>` preferences migrate to Firestore when no cloud preference exists.
 - Money is stored as integer paise. Income credits an account, expense debits one, and transfer debits and credits two accounts. Edits and deletes reverse earlier balance effects atomically. Changing a current balance creates an income or expense adjustment.
 - Investment accounts are separate from bank and cash totals. They have no payment modes, cannot fund ordinary expenses or scheduled bills, and can participate in transfers. Manual value changes still create balance adjustment entries.
 - `personal` and `family` are transaction tags, not access boundaries. One Google UID syncs across devices; different UIDs have separate ledgers. Accounts, categories, and payment modes remain configurable. Do not seed sample transactions or real bank names as user data.

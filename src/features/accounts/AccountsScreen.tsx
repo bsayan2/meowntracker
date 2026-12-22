@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Landmark, Plus, TrendingUp, Wallet } from "lucide-react";
-import { useFinance } from "../../state/FinanceStore";
-import { rupees } from "../../state/preferences";
+import { useFinance } from "../../shared/finance/FinanceProvider";
+import { rupees } from "../../shared/formatMoney";
 import { AccountDetailScreen } from "./AccountDetailScreen";
 import "./accounts-layout.css";
 

@@ -1,7 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
-import { removeAccountFromState, type FinanceState } from "./FinanceStore";
-
-vi.mock("../infra/firebase/firebase", () => ({ db: {} }));
+import { describe, expect, it } from "vitest";
+import { removeAccountFromState } from "./ledger";
+import type { FinanceState } from "../models/finance";
 
 const state: FinanceState = {
   accounts: [

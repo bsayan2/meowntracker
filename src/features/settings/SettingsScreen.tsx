@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
-import { useFinance } from "../state/FinanceStore";
-import { categoryImages, type Preferences, type Space } from "../state/preferences";
+import { useFinance } from "../../shared/finance/FinanceProvider";
+import { categoryImages, type Preferences, type Space } from "../../shared/models/preferences";
 import "./settings-layout.css";
+import type { Schedule } from "../../shared/models/schedule";
 
 const tabs = ["General & Privacy", "Categories & Subcategories", "Budgets & Alerts", "Data & Backup"];
 const icons = Array.from({length:8}, (_, i)=>"/assets/image_"+(i+1)+".png");
@@ -24,7 +25,7 @@ function CategoryCard({name, subs, image, income, onChange}: {
   </article>;
 }
 
-export function Settings({prefs,save,userId,workspaceId}:{prefs:Preferences;save:(p:Preferences)=>void;userId:string;workspaceId:string}) {
+export function Settings({prefs,save,userId,workspaceId,schedules}:{prefs:Preferences;save:(p:Preferences)=>void;userId:string;workspaceId:string;schedules:Schedule[]}) {
   const [tab,setTab]=useState(0);
   const {accounts,transactions,resetAll:resetCloudLedger}=useFinance();
   const [kind,setKind]=useState<"Expense"|"Income">("Expense");
@@ -56,7 +57,7 @@ export function Settings({prefs,save,userId,workspaceId}:{prefs:Preferences;save
   }
   function download(format:"json"|"csv") {
     let data:string;
-    if(format==="json") data=JSON.stringify({accounts,transactions,preferences:prefs,bills:JSON.parse(localStorage.getItem("meown-bills-"+workspaceId)||"[]")},null,2);
+    if(format==="json") data=JSON.stringify({accounts,transactions,preferences:prefs,schedules,legacyBills:JSON.parse(localStorage.getItem("meown-bills-"+workspaceId)||"[]")},null,2);
     else {
       const fields=["date","type","amount","category","subcategory","note","scope","sourceAccountId","destinationAccountId"] as const;
       const escape=(v:unknown)=>{let s=String(v??"");if (/^[=+@\-\t\r]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'};
@@ -94,6 +95,6 @@ export function Settings({prefs,save,userId,workspaceId}:{prefs:Preferences;save
     </>}
     {tab===2&&<div className="settings-list"><div><section><strong>Monthly Spending Target</strong><small>Used to calculate remaining budget on Home</small></section><input aria-label="Monthly budget" type="number" min="0" value={prefs.budget||""} onChange={e=>save({...prefs,budget:Math.max(0,Number(e.target.value))})}/></div>
       <div><section><strong>Cycle Start Day</strong><small>Day of month when the spending cycle begins</small></section><input type="number" min="1" max="28" aria-label="Cycle start day" value={prefs.cycleStartDay??1} onChange={e=>save({...prefs,cycleStartDay:Math.min(28,Math.max(1,Number(e.target.value)||1))})}/></div><div><section><strong>Scheduled Bill Reminders</strong><small>Days before a bill is due to highlight it</small></section><input type="number" min="0" max="30" aria-label="Reminder days" value={prefs.reminderDays??2} onChange={e=>save({...prefs,reminderDays:Math.min(30,Math.max(0,Number(e.target.value)||0))})}/></div><div><section><strong>Budget alerts</strong><small>Show budget alerts when enabled</small></section><button onClick={()=>save({...prefs,alerts:!prefs.alerts})}>{prefs.alerts?"On":"Off"}</button></div></div>}
-    {tab===3&&<><div className="settings-list"><div><section><strong>Export Ledger</strong><small>Download transactions, accounts, scheduled bills and settings</small></section><div><button onClick={()=>download("csv")}>CSV</button><button onClick={()=>download("json")}>JSON Backup</button></div></div><div><section><strong>Cloud ledger sync</strong><small>Accounts and transactions sync to this Google account</small></section><span>Google account</span></div><div><section><strong>Reset all app data</strong><small>Delete cloud accounts and transactions for this Google account, and clear local bills and preferences.</small></section><button className="settings-reset-trigger" onClick={()=>setResetOpen(true)}>Reset data</button></div></div>{resetOpen&&<section className="settings-reset-panel"><h2>Reset all app data?</h2><p>Take a JSON Backup first if you want a copy. You can continue without one. Reset permanently clears this app’s data on this device.</p><button type="button" onClick={()=>download("json")}>Download JSON Backup</button><label>Type RESET to continue<input value={resetText} onChange={event=>setResetText(event.target.value)} autoComplete="off"/></label><div><button type="button" onClick={()=>{setResetOpen(false);setResetText("")}}>Cancel</button><button type="button" className="settings-reset-confirm" disabled={resetText!=="RESET"} onClick={resetAll}>Reset everything</button></div></section>}</>}
+    {tab===3&&<><div className="settings-list"><div><section><strong>Export Ledger</strong><small>Download transactions, accounts, scheduled bills and settings</small></section><div><button onClick={()=>download("csv")}>CSV</button><button onClick={()=>download("json")}>JSON Backup</button></div></div><div><section><strong>Cloud data sync</strong><small>Accounts, transactions, schedules, and preferences sync to this Google account</small></section><span>Google account</span></div><div><section><strong>Reset all app data</strong><small>Delete cloud accounts, transactions, schedules, and preferences for this Google account.</small></section><button className="settings-reset-trigger" onClick={()=>setResetOpen(true)}>Reset data</button></div></div>{resetOpen&&<section className="settings-reset-panel"><h2>Reset all app data?</h2><p>Take a JSON Backup first if you want a copy. You can continue without one. Reset permanently clears this app’s data across devices.</p><button type="button" onClick={()=>download("json")}>Download JSON Backup</button><label>Type RESET to continue<input value={resetText} onChange={event=>setResetText(event.target.value)} autoComplete="off"/></label><div><button type="button" onClick={()=>{setResetOpen(false);setResetText("")}}>Cancel</button><button type="button" className="settings-reset-confirm" disabled={resetText!=="RESET"} onClick={resetAll}>Reset everything</button></div></section>}</>}
   </section>;
 }

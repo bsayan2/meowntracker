@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { Search, ArrowDownRight, ArrowUpRight, ListFilter } from "lucide-react";
-import type { Preferences, Space } from "../../state/preferences";
-import { categoryImages, rupees } from "../../state/preferences";
-import { useFinance, type Transaction } from "../../state/FinanceStore";
+import type { Preferences, Space } from "../../shared/models/preferences";
+import { rupees } from "../../shared/formatMoney";
+import { categoryImages } from "../../shared/models/preferences";
+import { useFinance } from "../../shared/finance/FinanceProvider";
+import type { Transaction } from "../../shared/models/finance";
 import { TransactionDetailScreen } from "./TransactionDetailScreen";
 import "./transactions-layout.css";
 

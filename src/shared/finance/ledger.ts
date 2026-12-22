@@ -1,4 +1,4 @@
-import type { Account, FinanceState, Transaction } from "../state/FinanceStore";
+import type { Account, FinanceState, Transaction } from "../models/finance";
 
 export function balanceOf(account: Account, transactions: Transaction[]): number {
   return transactions.reduce((balance, transaction) => {
@@ -44,4 +44,23 @@ export function prepareLegacyLedger(state: FinanceState): FinanceState {
     return { ...account, openingBalanceMinor: account.currentBalanceMinor - effects };
   });
   return withBalances(accounts, transactions);
+}
+
+function applyBalance(accounts: Account[], transaction: Transaction, direction: 1 | -1): Account[] {
+  const sourceDelta = transaction.type === "INCOME" ? 0 : -transaction.amountMinor;
+  const destinationDelta = transaction.type === "EXPENSE" ? 0 : transaction.amountMinor;
+  return accounts.map(account => {
+    if (account.id === transaction.sourceAccountId) return { ...account, currentBalanceMinor: account.currentBalanceMinor + sourceDelta * direction };
+    if (account.id === transaction.destinationAccountId) return { ...account, currentBalanceMinor: account.currentBalanceMinor + destinationDelta * direction };
+    return account;
+  });
+}
+
+export function removeAccountFromState(current: FinanceState, id: string, deleteTransactions: boolean): FinanceState {
+  if (!current.accounts.some(account => account.id === id)) return current;
+  if (!deleteTransactions) return { ...current, accounts: current.accounts.map(account => account.id === id ? { ...account, archived: true } : account) };
+  const linked = current.transactions.filter(item => item.sourceAccountId === id || item.destinationAccountId === id);
+  const remaining = current.transactions.filter(item => item.sourceAccountId !== id && item.destinationAccountId !== id);
+  const reversed = linked.reduce((accounts, transaction) => applyBalance(accounts, transaction, -1), current.accounts);
+  return { transactions: remaining, accounts: reversed.filter(account => account.id !== id) };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balanceAdjustment, balanceOf, prepareLegacyLedger, validateTransaction } from "./ledger";
-import type { Account, FinanceState, Transaction } from "../state/FinanceStore";
+import type { Account, FinanceState, Transaction } from "../models/finance";
 
 const bank: Account = { id: "bank", name: "Bank", type: "bank", openingBalanceMinor: 10000, currentBalanceMinor: 10000, paymentModes: [] };
 const cash: Account = { ...bank, id: "cash", name: "Cash", openingBalanceMinor: 0, currentBalanceMinor: 0 };

@@ -5,10 +5,10 @@
 3. Install Firebase CLI, run `firebase login`, then from this folder run:
 
 ```powershell
-firebase deploy --only firestore:rules --project YOUR_PROJECT_ID
+firebase deploy --only firestore:rules,firestore:indexes --project YOUR_PROJECT_ID
 firebase deploy --only hosting --project YOUR_PROJECT_ID
 ```
 
 4. Open the Hosting URL. Confirm Google sign-in, account creation, and a transaction. If setup fails, open `/firebase-config.json` on that site and check that it shows the intended JSON. See the repository's full setup guide for troubleshooting and security checks.
 
-Keep a copy of your filled config for upgrades. Accounts and transactions sync for the same Google account. Bills and preferences stay in this browser.
+Keep a copy of your filled config for upgrades. Accounts, transactions, schedules, and preferences sync for the same Google account. Due schedules are processed when the app opens or Sync now is pressed.

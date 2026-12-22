@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { evaluateAmountExpression } from "../../domain/calculator";
-import type { TransactionType } from "../../domain/transactions";
-import { useFinance, type Account, type Transaction } from "../../state/FinanceStore";
-import { categoryImages, type Preferences, type Space } from "../../state/preferences";
+import { evaluateAmountExpression } from "./calculator";
+import type { TxType } from "../../shared/models/finance";
+import { useFinance } from "../../shared/finance/FinanceProvider";
+import type { Account, Transaction } from "../../shared/models/finance";
+import { categoryImages, type Preferences, type Space } from "../../shared/models/preferences";
 import { AmountCalculator } from "./AmountCalculator";
 
 type Props = {
@@ -10,7 +11,7 @@ type Props = {
   accounts: Account[];
   onBack: () => void;
   transaction?: Transaction;
-  initialType?: TransactionType;
+  initialType?: TxType;
   initialCategory?: string;
   initialSpace?: Space;
 };
@@ -26,7 +27,7 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
   const startingType = transaction?.type || initialType || "EXPENSE";
   const expenseNames = Object.keys(prefs.expenses);
   const startingCategory = transaction?.category || (startingType === "INCOME" ? prefs.incomes[0] : initialCategory || expenseNames[0]);
-  const [type, setType] = useState<TransactionType>(startingType);
+  const [type, setType] = useState<TxType>(startingType);
   const [destination, setDestination] = useState(transaction?.destinationAccountId || "");
   const [mode, setMode] = useState(transaction?.paymentModeId || (startingType === "EXPENSE" ? firstAccount?.paymentModes.find(item => item.enabled)?.id || "" : ""));
   const [amount, setAmount] = useState(transaction ? String(transaction.amountMinor / 100) : "");
@@ -41,7 +42,7 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
   const selectedAccount = accounts.find(account => account.id === accountId);
   const activeModes = selectedAccount?.type === "investment" ? [] : selectedAccount?.paymentModes.filter(item => item.enabled) || [];
 
-  function selectType(nextType: TransactionType) {
+  function selectType(nextType: TxType) {
     setType(nextType);
     const nextCategory = nextType === "INCOME" ? prefs.incomes[0] : expenseNames[0];
     setCategory(nextCategory);

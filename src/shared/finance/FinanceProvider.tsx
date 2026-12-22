@@ -1,35 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { collection, getDocs, runTransaction } from "firebase/firestore";
-import { db } from "../infra/firebase/firebase";
-import { addCloudTransaction, createCloudAccount, deleteCloudTransaction, ensureCashWallet, setCloudAccountBalance, subscribeLedger, updateCloudAccount, updateCloudTransaction } from "../infra/firebase/ledger";
-
-export type PaymentMode = { id: string; name: string; enabled: boolean };
-export type Account = {
-  id: string;
-  name: string;
-  type: "bank" | "cash" | "credit_card" | "investment";
-  openingBalanceMinor: number;
-  currentBalanceMinor: number;
-  paymentModes: PaymentMode[];
-  archived?: boolean;
-  version?: number;
-};
-export type TxType = "EXPENSE" | "INCOME" | "TRANSFER";
-export type Transaction = {
-  id: string;
-  type: TxType;
-  amountMinor: number;
-  sourceAccountId?: string;
-  destinationAccountId?: string;
-  category?: string;
-  subcategory?: string;
-  paymentModeId?: string;
-  note: string;
-  date: string;
-  scope: "personal" | "family";
-  version?: number;
-};
-export type FinanceState = { accounts: Account[]; transactions: Transaction[] };
+import { addCloudTransaction, createCloudAccount, deleteCloudTransaction, ensureCashWallet, resetCloudLedger, setCloudAccountBalance, subscribeLedger, updateCloudAccount, updateCloudTransaction } from "../firebase/ledger";
+import type { Account, FinanceState, Transaction } from "../models/finance";
 
 type Store = FinanceState & {
   addAccount: (account: Omit<Account, "id" | "currentBalanceMinor">) => Promise<void>;
@@ -54,35 +25,6 @@ const initialState: FinanceState = {
   }],
   transactions: [],
 };
-const paymentModeNames = ["UPI", "Debit Card", "Credit Card"];
-
-// Apply or reverse one transaction. Balances are stored in minor units to avoid float drift.
-function applyBalance(accounts: Account[], transaction: Transaction, direction: 1 | -1): Account[] {
-  const sourceDelta = transaction.type === "INCOME" ? 0 : -transaction.amountMinor;
-  const destinationDelta = transaction.type === "EXPENSE" ? 0 : transaction.amountMinor;
-  return accounts.map(account => {
-    if (account.id === transaction.sourceAccountId) {
-      return { ...account, currentBalanceMinor: account.currentBalanceMinor + sourceDelta * direction };
-    }
-    if (account.id === transaction.destinationAccountId) {
-      return { ...account, currentBalanceMinor: account.currentBalanceMinor + destinationDelta * direction };
-    }
-    return account;
-  });
-}
-
-export function removeAccountFromState(current: FinanceState, id: string, deleteTransactions: boolean): FinanceState {
-  if (!current.accounts.some(account => account.id === id)) return current;
-  if (!deleteTransactions) {
-    // Keep the account record so past transactions can still display its name.
-    return { ...current, accounts: current.accounts.map(account => account.id === id ? { ...account, archived: true } : account) };
-  }
-  const linked = current.transactions.filter(item => item.sourceAccountId === id || item.destinationAccountId === id);
-  const remaining = current.transactions.filter(item => item.sourceAccountId !== id && item.destinationAccountId !== id);
-  // Reverse linked transfers on surviving accounts before removing the account.
-  const reversed = linked.reduce((accounts, transaction) => applyBalance(accounts, transaction, -1), current.accounts);
-  return { transactions: remaining, accounts: reversed.filter(account => account.id !== id) };
-}
 
 const FinanceContext = createContext<Store | null>(null);
 
@@ -131,17 +73,7 @@ export function FinanceProvider({ children, uid }: { children: ReactNode; uid: s
       if (deleteTransactions) throw new Error("Permanent deletion is unavailable while cloud entries may be changing on another device. Archive the account to keep its history.");
       return updateCloudAccount(uid, id, { archived: true });
     },
-    resetAll: async () => {
-      const accounts = await getDocs(collection(db, "users", uid, "accounts"));
-      const transactions = await getDocs(collection(db, "users", uid, "transactions"));
-      if (accounts.size + transactions.size > 400) throw new Error("Too many records for one-step reset. Export a backup first.");
-      await runTransaction(db, async tx => {
-        const refs = [...accounts.docs, ...transactions.docs].map(item => item.ref);
-        await Promise.all(refs.map(ref => tx.get(ref)));
-        refs.forEach(ref => tx.delete(ref));
-      });
-      await ensureCashWallet(uid);
-    },
+    resetAll: () => resetCloudLedger(uid),
   }), [state, uid]);
 
   if (!ready) return <main className="auth-shell"><section className="auth-panel">{error || "Loading ledger..."}</section></main>;
@@ -154,8 +86,4 @@ export function useFinance() {
   const store = useContext(FinanceContext);
   if (!store) throw new Error("useFinance must be used inside FinanceProvider");
   return store;
-}
-
-export function defaultPaymentModes(): PaymentMode[] {
-  return paymentModeNames.map(name => ({ id: crypto.randomUUID(), name, enabled: true }));
 }

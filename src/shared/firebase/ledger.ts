@@ -1,10 +1,9 @@
-import { collection, doc, onSnapshot, runTransaction, type Unsubscribe } from "firebase/firestore";
+import { getDocs, onSnapshot, runTransaction, type Unsubscribe } from "firebase/firestore";
 import { db } from "./firebase";
-import { balanceAdjustment, validateTransaction, withBalances } from "../../domain/ledger";
-import type { Account, FinanceState, Transaction } from "../../state/FinanceStore";
+import { userAccountCollection as accountsPath, userTransactionCollection as transactionsPath, userAccount, userTransaction, newUserAccount, newUserTransaction, userScheduleCollection, userPreferences } from "./queries";
+import { balanceAdjustment, validateTransaction, withBalances } from "../finance/ledger";
+import type { Account, FinanceState, Transaction } from "../models/finance";
 
-const accountsPath = (uid: string) => collection(db, "users", uid, "accounts");
-const transactionsPath = (uid: string) => collection(db, "users", uid, "transactions");
 const clean = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export function subscribeLedger(uid: string, onChange: (state: FinanceState) => void, onError: (error: Error) => void): Unsubscribe {
@@ -25,7 +24,7 @@ export function subscribeLedger(uid: string, onChange: (state: FinanceState) => 
 }
 
 export async function ensureCashWallet(uid: string): Promise<void> {
-  const ref = doc(accountsPath(uid), "cash-wallet");
+  const ref = userAccount(uid, "cash-wallet");
   await runTransaction(db, async tx => {
     if ((await tx.get(ref)).exists()) return;
     tx.set(ref, { name: "Cash Wallet", type: "cash", openingBalanceMinor: 0, currentBalanceMinor: 0, version: 1, paymentModes: [{ id: "cash", name: "Cash", enabled: true }] });
@@ -35,12 +34,12 @@ export async function ensureCashWallet(uid: string): Promise<void> {
 export async function createCloudAccount(uid: string, input: Omit<Account, "id" | "currentBalanceMinor">): Promise<void> {
   if (!input.name.trim() || !Number.isSafeInteger(input.openingBalanceMinor) || input.openingBalanceMinor < 0) throw new Error("Enter a valid account name and opening balance.");
   await runTransaction(db, async tx => {
-    tx.set(doc(accountsPath(uid)), clean({ ...input, name: input.name.trim(), paymentModes: input.type === "investment" ? [] : input.paymentModes, currentBalanceMinor: input.openingBalanceMinor, version: 1 }));
+    tx.set(newUserAccount(uid), clean({ ...input, name: input.name.trim(), paymentModes: input.type === "investment" ? [] : input.paymentModes, currentBalanceMinor: input.openingBalanceMinor, version: 1 }));
   });
 }
 
 export async function updateCloudAccount(uid: string, id: string, changes: Partial<Account>): Promise<void> {
-  const ref = doc(accountsPath(uid), id);
+  const ref = userAccount(uid, id);
   await runTransaction(db, async tx => {
     const old = await tx.get(ref);
     if (!old.exists()) throw new Error("Account no longer exists.");
@@ -52,8 +51,8 @@ export async function updateCloudAccount(uid: string, id: string, changes: Parti
 }
 
 export async function addCloudTransaction(uid: string, input: Omit<Transaction, "id">): Promise<void> {
-  const sourceRef = input.sourceAccountId ? doc(accountsPath(uid), input.sourceAccountId) : null;
-  const destinationRef = input.destinationAccountId ? doc(accountsPath(uid), input.destinationAccountId) : null;
+  const sourceRef = input.sourceAccountId ? userAccount(uid, input.sourceAccountId) : null;
+  const destinationRef = input.destinationAccountId ? userAccount(uid, input.destinationAccountId) : null;
   await runTransaction(db, async tx => {
     const refs = [sourceRef, destinationRef].filter((ref): ref is NonNullable<typeof ref> => !!ref);
     const accounts = await Promise.all(refs.map(async ref => { const snapshot = await tx.get(ref); return snapshot.exists() ? { ...snapshot.data(), id: ref.id } as Account : null; }));
@@ -61,45 +60,45 @@ export async function addCloudTransaction(uid: string, input: Omit<Transaction, 
     for (const account of accounts) {
       if (!account) continue;
       const delta = (account.id === input.destinationAccountId ? input.amountMinor : 0) - (account.id === input.sourceAccountId ? input.amountMinor : 0);
-      tx.update(doc(accountsPath(uid), account.id), { currentBalanceMinor: account.currentBalanceMinor + delta, version: (account.version ?? 1) + 1 });
+      tx.update(userAccount(uid, account.id), { currentBalanceMinor: account.currentBalanceMinor + delta, version: (account.version ?? 1) + 1 });
     }
-    tx.set(doc(transactionsPath(uid)), { ...clean(input), version: 1 });
+    tx.set(newUserTransaction(uid), { ...clean(input), version: 1 });
   });
 }
 
 export async function updateCloudTransaction(uid: string, old: Transaction, changes: Partial<Transaction>): Promise<void> {
-  const ref = doc(transactionsPath(uid), old.id);
+  const ref = userTransaction(uid, old.id);
   await runTransaction(db, async tx => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists() || (snapshot.data().version ?? 1) !== (old.version ?? 1)) throw new Error("This entry changed on another device. Reload it before editing.");
     const next = { ...old, ...changes };
-    const refs = [next.sourceAccountId, next.destinationAccountId].filter((id): id is string => !!id).map(id => doc(accountsPath(uid), id));
+    const refs = [next.sourceAccountId, next.destinationAccountId].filter((id): id is string => !!id).map(id => userAccount(uid, id));
     const accounts = await Promise.all(refs.map(async accountRef => { const account = await tx.get(accountRef); return account.exists() ? { ...account.data(), id: accountRef.id } as Account : null; }));
     validateTransaction(next, accounts.filter((account): account is Account => account !== null));
     const oldData = snapshot.data() as Transaction;
     const affectedIds = [...new Set([oldData.sourceAccountId, oldData.destinationAccountId, next.sourceAccountId, next.destinationAccountId].filter((id): id is string => !!id))];
-    const affected = await Promise.all(affectedIds.map(async id => { const account = await tx.get(doc(accountsPath(uid), id)); return { id, data: account.data() as Account | undefined }; }));
+    const affected = await Promise.all(affectedIds.map(async id => { const account = await tx.get(userAccount(uid, id)); return { id, data: account.data() as Account | undefined }; }));
     for (const account of affected) {
       if (!account.data) throw new Error("A linked account no longer exists.");
       const oldDelta = (oldData.destinationAccountId === account.id ? oldData.amountMinor : 0) - (oldData.sourceAccountId === account.id ? oldData.amountMinor : 0);
       const newDelta = (next.destinationAccountId === account.id ? next.amountMinor : 0) - (next.sourceAccountId === account.id ? next.amountMinor : 0);
-      tx.update(doc(accountsPath(uid), account.id), { currentBalanceMinor: account.data.currentBalanceMinor - oldDelta + newDelta, version: (account.data.version ?? 1) + 1 });
+      tx.update(userAccount(uid, account.id), { currentBalanceMinor: account.data.currentBalanceMinor - oldDelta + newDelta, version: (account.data.version ?? 1) + 1 });
     }
     tx.set(ref, { ...clean(next), version: (old.version ?? 1) + 1 });
   });
 }
 
 export async function deleteCloudTransaction(uid: string, old: Transaction): Promise<void> {
-  const ref = doc(transactionsPath(uid), old.id);
+  const ref = userTransaction(uid, old.id);
   await runTransaction(db, async tx => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists() || (snapshot.data().version ?? 1) !== (old.version ?? 1)) throw new Error("This entry changed on another device. Reload it before deleting.");
     const refs = [old.sourceAccountId, old.destinationAccountId].filter((id): id is string => !!id);
-    const accounts = await Promise.all(refs.map(async id => { const account = await tx.get(doc(accountsPath(uid), id)); return { id, data: account.data() as Account | undefined }; }));
+    const accounts = await Promise.all(refs.map(async id => { const account = await tx.get(userAccount(uid, id)); return { id, data: account.data() as Account | undefined }; }));
     for (const account of accounts) {
       if (!account.data) throw new Error("A linked account no longer exists.");
       const delta = (old.destinationAccountId === account.id ? old.amountMinor : 0) - (old.sourceAccountId === account.id ? old.amountMinor : 0);
-      tx.update(doc(accountsPath(uid), account.id), { currentBalanceMinor: account.data.currentBalanceMinor - delta, version: (account.data.version ?? 1) + 1 });
+      tx.update(userAccount(uid, account.id), { currentBalanceMinor: account.data.currentBalanceMinor - delta, version: (account.data.version ?? 1) + 1 });
     }
     tx.delete(ref);
   });
@@ -107,7 +106,7 @@ export async function deleteCloudTransaction(uid: string, old: Transaction): Pro
 
 export async function setCloudAccountBalance(uid: string, account: Account, target: number): Promise<void> {
   if (!Number.isSafeInteger(target) || target < 0) throw new Error("Enter a valid balance.");
-  const ref = doc(accountsPath(uid), account.id);
+  const ref = userAccount(uid, account.id);
   await runTransaction(db, async tx => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists()) throw new Error("Account no longer exists.");
@@ -115,6 +114,22 @@ export async function setCloudAccountBalance(uid: string, account: Account, targ
     const adjustment = balanceAdjustment(account.id, current, target, new Date().toISOString());
     if (!adjustment) return;
     tx.update(ref, { currentBalanceMinor: target, version: (snapshot.data().version ?? 1) + 1 });
-    tx.set(doc(transactionsPath(uid)), { ...adjustment, version: 1 });
+    tx.set(newUserTransaction(uid), { ...adjustment, version: 1 });
   });
+}
+
+export async function resetCloudLedger(uid: string): Promise<void> {
+  const [accounts, transactions, schedules] = await Promise.all([
+    getDocs(accountsPath(uid)), getDocs(transactionsPath(uid)), getDocs(userScheduleCollection(uid)),
+  ]);
+  const preferences = userPreferences(uid);
+  if (accounts.size + transactions.size + schedules.size > 399) throw new Error("Too many records for one-step reset. Export a backup first.");
+  await runTransaction(db, async tx => {
+    const refs = [...accounts.docs, ...transactions.docs, ...schedules.docs].map(item => item.ref);
+    await Promise.all(refs.map(ref => tx.get(ref)));
+    await tx.get(preferences);
+    refs.forEach(ref => tx.delete(ref));
+    tx.delete(preferences);
+  });
+  await ensureCashWallet(uid);
 }

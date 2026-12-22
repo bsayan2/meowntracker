@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Landmark, Wallet, X } from "lucide-react";
-import { defaultPaymentModes, useFinance, type Account, type PaymentMode } from "../../state/FinanceStore";
-import { rupees } from "../../state/preferences";
+import { useFinance } from "../../shared/finance/FinanceProvider";
+import { defaultPaymentModes } from "./defaultPaymentModes";
+import type { Account, PaymentMode } from "../../shared/models/finance";
+import { rupees } from "../../shared/formatMoney";
 
 export function AccountDetailScreen({ account, onBack }: { account?: Account; onBack: () => void }) {
   const { addAccount, updateAccount, setAccountBalance, deleteAccount, transactions } = useFinance();

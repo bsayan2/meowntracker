@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useFinance } from "../../state/FinanceStore";
+import { useFinance } from "../../shared/finance/FinanceProvider";
 const money = (minor: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(minor / 100);
 export function AnalyticsScreen() { const { transactions } = useFinance(); const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("monthly"); const [year, setYear] = useState(new Date().getFullYear()); const thisYear=new Date().getFullYear();
  const years=Array.from(new Set([thisYear,thisYear-1,...transactions.map(t=>new Date(t.date).getFullYear())])).sort((a,b)=>b-a);
