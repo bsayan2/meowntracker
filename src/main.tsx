@@ -1,5 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { ThemeProvider } from "@mui/material/styles";
+import { theme } from "./shared/ui/theme";
 import "./styles/index.css";
 import "./features/transactions/detail-layout.css";
 import "./features/home/home-dashboard.css";
@@ -12,7 +14,7 @@ void import("./app/App.tsx")
   .then(({ default: App }) => {
     root.render(
       <StrictMode>
-        <App />
+        <ThemeProvider theme={theme}><App /></ThemeProvider>
       </StrictMode>,
     );
   })

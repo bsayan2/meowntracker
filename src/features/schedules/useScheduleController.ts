@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createSchedule, deleteSchedule, setScheduleActive } from "./api";
+import { createSchedule, deleteSchedule, setScheduleActive, updateSchedule } from "./api";
 import type { Schedule } from "../../shared/models/schedule";
 
 export function useScheduleController(uid: string, onSync: () => Promise<void>) {
@@ -17,6 +17,12 @@ export function useScheduleController(uid: string, onSync: () => Promise<void>) 
     }
   }
 
+  async function update(id: string, input: Omit<Schedule, "id" | "lastProcessedDate">): Promise<boolean> {
+    setError("");
+    try { await updateSchedule(uid, id, input); void onSync(); return true; }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update schedule."); return false; }
+  }
+
   async function setActive(id: string, active: boolean): Promise<void> {
     try { await setScheduleActive(uid, id, active); if (active) void onSync(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update schedule."); }
@@ -28,5 +34,5 @@ export function useScheduleController(uid: string, onSync: () => Promise<void>) 
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not delete schedule."); }
   }
 
-  return { error, create, setActive, remove };
+  return { error, create, update, setActive, remove };
 }

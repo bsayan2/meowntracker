@@ -19,6 +19,24 @@ export async function createSchedule(uid: string, input: Omit<Schedule, "id" | "
   await setDoc(newUserSchedule(uid), { ...input, name: input.name.trim() });
 }
 
+export async function updateSchedule(uid: string, id: string, input: Omit<Schedule, "id" | "lastProcessedDate">): Promise<void> {
+  if (!input.name.trim() || !input.sourceAccountId || !Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(input.startDate) || Number.isNaN(Date.parse(`${input.startDate}T12:00:00Z`))) throw new Error("Enter a valid schedule.");
+  if (input.type === "TRANSFER" && (!input.destinationAccountId || input.destinationAccountId === input.sourceAccountId)) throw new Error("Choose a different destination account.");
+  if (input.type === "EXPENSE" && !input.category) throw new Error("Choose an expense category.");
+  const ref = userSchedule(uid, id);
+  await runTransaction(db, async tx => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists()) throw new Error("Schedule no longer exists.");
+    const current = snapshot.data() as Schedule;
+    const updated: Schedule = { ...input, id, name: input.name.trim(), ...(current.lastProcessedDate ? { lastProcessedDate: current.lastProcessedDate } : {}) };
+    let nextDueDate = input.startDate;
+    while (current.lastProcessedDate && nextDueDate <= current.lastProcessedDate) nextDueDate = nextOccurrence(updated, nextDueDate);
+    const { id: _id, ...stored } = { ...updated, nextDueDate };
+    void _id;
+    tx.set(ref, stored);
+  });
+}
+
 export async function setScheduleActive(uid: string, id: string, active: boolean): Promise<void> {
   const ref = userSchedule(uid, id);
   await runTransaction(db, async tx => {

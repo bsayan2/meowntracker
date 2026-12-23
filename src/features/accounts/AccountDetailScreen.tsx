@@ -1,3 +1,4 @@
+import { AppSelect } from "../../shared/ui/AppSelect";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Landmark, Wallet, X } from "lucide-react";
 import { useFinance } from "../../shared/finance/FinanceProvider";
@@ -63,7 +64,7 @@ export function AccountDetailScreen({ account, onBack }: { account?: Account; on
     <div className="account-detail-summary"><div className="account-symbol">{type === "cash" ? <Wallet size={24}/> : <Landmark size={24}/>}</div><div><strong>{name.trim() || "New account"}</strong><small>{type.replace("_", " ")}</small></div><b>{rupees(account?.currentBalanceMinor ?? (Number.isSafeInteger(amountMinor) ? amountMinor : 0))}</b></div>
     <form className="account-detail-form" onSubmit={save}>
       <label>Account name<input required value={name} onChange={event => { setName(event.target.value); setError(""); }} placeholder={type === "investment" ? "e.g. Long-term investments" : "e.g. Everyday account"}/></label>
-      {!account && <label>Account type<select value={type} onChange={event => { setType(event.target.value as Account["type"]); setError(""); }}><option value="bank">Bank account</option><option value="credit_card">Credit card</option><option value="cash">Cash Wallet</option><option value="investment">Investment</option></select></label>}
+      {!account && <label>Account type<AppSelect aria-label="Account type" value={type} onChange={event => { setType(event.target.value as Account["type"]); setError(""); }}><option value="bank">Bank account</option><option value="credit_card">Credit card</option><option value="cash">Cash Wallet</option><option value="investment">Investment</option></AppSelect></label>}
       {type === "credit_card" ? <p className="account-detail-note">Credit card balance updates through transactions.</p> : <label>{type === "investment" ? account ? "Current invested value (INR)" : "Opening invested value (INR)" : account ? "Current balance (INR)" : "Opening balance (INR)"}<input type="number" min="0" step="0.01" required={!!account} value={balance} onChange={event => { setBalance(event.target.value); setError(""); }} placeholder="0"/></label>}
       {type === "investment" && <p className="account-detail-note">Investment value is tracked separately from money available for payments. Use transfers to move money in or out.</p>}
       {account && type !== "credit_card" && difference !== 0 && <p className="account-adjustment-preview">{rupees(Math.abs(difference))} will be added as {difference > 0 ? "income" : "expense"} with the description “Balance adjustment”.</p>}

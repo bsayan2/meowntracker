@@ -1,6 +1,8 @@
 import { useState, type ComponentProps } from "react";
 import type { User } from "firebase/auth";
-import { BarChart3, Calendar, Home, Landmark, Plus, ReceiptText, Settings as Gear, UserRound } from "lucide-react";
+import { BarChart3, Calendar, ChevronDown, Home, Landmark, LogOut, Plus, ReceiptText, RefreshCw, Settings as Gear, UserRound } from "lucide-react";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
 import { signOutUser } from "../shared/firebase/auth";
 import { FinanceProvider, useFinance } from "../shared/finance/FinanceProvider";
 import type { Transaction } from "../shared/models/finance";
@@ -14,6 +16,8 @@ import { TransactionScreen } from "../features/transactions/TransactionScreen";
 import { TransactionDetailScreen } from "../features/transactions/TransactionDetailScreen";
 import { TransactionsScreen } from "../features/transactions/TransactionsScreen";
 import "../styles/responsive.css";
+import "../styles/app-shell.css";
+import "../styles/design-system.css";
 
 const navItems = [
   ["home", "Home", Home],
@@ -41,6 +45,8 @@ function HomeRoute(props: Omit<ComponentProps<typeof HomeScreen>, "onSelectTrans
 
 function App() {
   const app = useAppController();
+  const [displayDate] = useState(() => new Date());
+  const [userMenu, setUserMenu] = useState<HTMLElement | null>(null);
   const { user, workspaceId, loading, error, view, setView, prefs, prefsReady, savePrefs,
     schedules, syncStatus, syncing, syncNow, space, setSpace, initialCategory, initialType,
     quickAdd, startTransfer, signIn } = app;
@@ -68,7 +74,7 @@ function App() {
       case "transaction-add": return <TransactionScreen initialType={initialType} prefs={prefs}
         initialCategory={initialCategory} initialSpace={prefs.defaultSpace} onDone={() => setView("transactions")} />;
       case "accounts": return <AccountsScreen onTransfer={startTransfer} />;
-      case "analytics": return <AnalyticsScreen />;
+      case "analytics": return <AnalyticsScreen prefs={prefs} />;
       case "settings": return <Settings prefs={prefs} save={savePrefs} userId={activeUser.uid}
         workspaceId={activeWorkspaceId} schedules={schedules} />;
       case "scheduled": return <ScheduledScreen uid={activeUser.uid} items={schedules} prefs={prefs} onSync={syncNow} />;
@@ -77,32 +83,35 @@ function App() {
 
   const title: Record<View, string> = {
     home: "Home", transactions: "Transactions", "transaction-add": "Add transaction",
-    accounts: "Accounts & payment modes", analytics: "Analytics", settings: "Settings",
-    scheduled: "Scheduled payments",
+    accounts: "Accounts & Payment Modes", analytics: "Cashflow & Yearly Analytics", settings: "Settings",
+    scheduled: "Scheduled",
   };
 
   return <FinanceProvider uid={user.uid}>
     <main className={`app-shell view-${view}`}>
       <aside className="sidebar">
-        <div className="wordmark"><img src="/assets/meowntracker-icon.svg" alt="" /><img src="/assets/meowntracker-wordmark.svg" alt="MeownTracker" /></div>
-        <nav>{navItems.map(([value, label, Icon]) => <button className={view === value ? "nav-active" : ""} key={value} onClick={() => setView(value)}>
+        <div className="wordmark" aria-label="MeownTracker"><i /><span>meown<b>tracker</b></span></div>
+        <nav aria-label="Main navigation">{navItems.map(([value, label, Icon]) => <button aria-current={view === value ? "page" : undefined} className={view === value ? "nav-active" : ""} key={value} onClick={() => setView(value)}>
           <Icon size={18} strokeWidth={2} aria-hidden="true" /><span className="desktop-label">{label}</span><span className="mobile-label">{value === "transactions" ? "Activity" : label}</span>
         </button>)}
           <button className="nav-add" onClick={() => quickAdd()}><Plus size={18} strokeWidth={2.5} aria-hidden="true" /><span>Add transaction</span></button>
         </nav>
-        <button className="nav-signout" onClick={() => void signOutUser()}>Sign out</button>
       </aside>
       <section className="app-content">
         <header className="app-header"><div>
-          <div className="mobile-brand">{["settings", "transaction-add"].includes(view) && <button onClick={() => setView("home")}>← Back</button>}<img width="36" src="/assets/meowntracker-icon.svg" alt="MeownTracker" /></div>
-          <span className="task-space">{space} Space</span><h1>{title[view]}</h1>
+          <div className="mobile-brand"><img width="36" src="/assets/meowntracker-icon.svg" alt="" /><strong className="mobile-brand-name">MeownTracker</strong></div>
+          <span className="task-space">{space} · {displayDate.toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</span>
         </div><div className="user-actions">
-          <button type="button" disabled={syncing} onClick={() => void syncNow()}>{syncing ? "Syncing..." : "Sync now"}</button>
-          {view === "home" && <button className="home-settings-button" aria-label="Settings" onClick={() => setView("settings")}><Gear size={20} /></button>}
-          {view === "home" && <button className="mobile-gear" aria-label="Settings" onClick={() => setView("settings")}><Gear /></button>}
-          <UserAvatar key={user.uid} user={user} /><button onClick={() => void signOutUser()}>Sign out</button>
+          <button className="sync-button" type="button" disabled={syncing} onClick={() => void syncNow()}><RefreshCw size={15} className={syncing ? "spinning" : ""} />{syncing ? "Syncing…" : "Sync"}</button>
+          <button className="user-menu-trigger" aria-label="User menu" aria-haspopup="menu" aria-expanded={!!userMenu} onClick={event => setUserMenu(event.currentTarget)}><UserAvatar key={user.uid} user={user} /><span>{user.displayName?.split(" ")[0] || "Account"}</span><ChevronDown size={14} /></button>
+          <Menu anchorEl={userMenu} open={!!userMenu} onClose={() => setUserMenu(null)}>
+            <MenuItem disabled>{user.displayName || "Signed in"}</MenuItem>
+            <MenuItem onClick={() => { setView("settings"); setUserMenu(null); }}><Gear size={16} />&nbsp; Settings</MenuItem>
+            <MenuItem onClick={() => { setUserMenu(null); void signOutUser(); }}><LogOut size={16} />&nbsp; Sign out</MenuItem>
+          </Menu>
         </div></header>
         {syncStatus && <p role="status">{syncStatus}</p>}
+        <div className="page-title">{view === "settings" && <button className="mobile-page-back" aria-label="Back to Home" onClick={() => setView("home")}>←</button>}<h1><span className="desktop-page-title">{title[view]}</span><span className="mobile-page-title">{view === "accounts" ? "Accounts" : view === "analytics" ? "Analytics" : title[view]}</span></h1></div>
         {screen()}
       </section>
     </main>
