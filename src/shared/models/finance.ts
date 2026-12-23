@@ -22,6 +22,9 @@ export type Transaction = {
   category?: string;
   subcategory?: string;
   paymentModeId?: string;
+  eventId?: string;
+  /** Allocated spending in integer paise, in the same unit as amountMinor. */
+  eventAmount?: number;
   note: string;
   date: string;
   scope: "personal" | "family";

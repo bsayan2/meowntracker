@@ -11,6 +11,8 @@
     "check": "npm run lint && npm test && npm run build",
     "lint": "oxlint",
     "test": "vitest run --passWithNoTests",
+    "test:firestore": "firebase emulators:exec --only firestore --project demo-meowntracker-rules --config firebase.emulators.json \"node scripts/test-firestore-events.mjs\"",
+    "test:events-ui": "firebase emulators:exec --only firestore --project demo-meowntracker-rules --config firebase.emulators.json \"node scripts/test-events-ui.mjs\"",
     "preview": "vite preview"
   },
   "dependencies": {

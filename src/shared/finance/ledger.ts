@@ -1,4 +1,5 @@
 import type { Account, FinanceState, Transaction } from "../models/finance";
+import { normalizeEventAllocation } from "./events";
 
 export function balanceOf(account: Account, transactions: Transaction[]): number {
   return transactions.reduce((balance, transaction) => {
@@ -14,6 +15,7 @@ export function withBalances(accounts: Account[], transactions: Transaction[]): 
 
 export function validateTransaction(transaction: Omit<Transaction, "id">, accounts: Account[]): void {
   if (!Number.isSafeInteger(transaction.amountMinor) || transaction.amountMinor <= 0) throw new Error("Amount must be positive integer paise.");
+  normalizeEventAllocation(transaction);
   if (!Number.isFinite(Date.parse(transaction.date))) throw new Error("Choose a valid transaction date.");
   if (transaction.scope !== "personal" && transaction.scope !== "family") throw new Error("Choose Personal or Family.");
   const source = accounts.find(account => account.id === transaction.sourceAccountId && !account.archived);

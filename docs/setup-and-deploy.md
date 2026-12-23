@@ -40,6 +40,12 @@ Check that `https://YOUR_PROJECT_ID.web.app/firebase-config.json` returns the ex
 
 Accounts, transactions, schedules, and preferences sync under the signed-in Google account. Due schedules are processed when the app opens, regains focus, or Sync now is pressed; no transfer runs while every device is closed. Existing browser bills are copied as paused expense schedules so they cannot unexpectedly deduct money. Review each copied schedule before resuming it. Old browser-only ledger data is discarded. Export a JSON backup before a major upgrade. JSON backup import is not yet supported.
 
+Spending events also sync to the same Google account. Create and close them in Settings > Categories & Events. Quick Add offers only open events for new expenses; leave Amount for event blank to allocate the full expense, or enter a positive partial amount. Closing an event preserves its historical total. Allocations organize spending without adding a second account debit. Include the updated Firestore rules when upgrading to this feature.
+
+For local event persistence and UID-isolation checks, use Node 26, the Firebase CLI, and Java 25 or later, then run `npm run test:firestore`. It starts an isolated Firestore Emulator with project ID `demo-meowntracker-rules`; the test script refuses to run without the local emulator. `npm run check` also covers allocation limits, full-amount defaults, historical totals, and unchanged account balance effects.
+
+For desktop and mobile browser checks, install the test browser with `npx playwright install chromium`, then run `npm run test:events-ui`. This uses the same isolated emulator and a test-only sign-in fixture; it never signs in to Google or writes production data. It exercises actual app adapters for event creation, partial/full allocation, closed history, balance reversal, backup, reset, and sync to a second browser. Screenshots are written under the ignored `.local/event-ui-checks` directory. An installed browser channel can be selected with `PLAYWRIGHT_CHANNEL` (for example, `msedge`).
+
 ## Update an installation
 
 For a prebuilt installation, extract the new package and copy your existing `firebase-config.json` into its `dist` directory. For a source installation, update the checkout, retain your ignored `public/firebase-config.json`, and run `npm ci` and `npm run check`. Review changed rules and deploy them before Hosting. Use the same `--project` value for both deployments.

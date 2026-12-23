@@ -8,6 +8,8 @@ import { useFinance } from "../../shared/finance/FinanceProvider";
 import type { Account, Transaction } from "../../shared/models/finance";
 import { categoryImages, type Preferences, type Space } from "../../shared/models/preferences";
 import { AmountCalculator } from "./AmountCalculator";
+import { EventAllocation } from "./EventAllocation";
+import { normalizeEventAllocation } from "../../shared/finance/events";
 
 type Props = {
   prefs: Preferences;
@@ -42,11 +44,14 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
   const [scope, setScope] = useState<Space>(transaction?.scope || initialSpace);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [eventId, setEventId] = useState(transaction?.eventId || "");
+  const [eventAmount, setEventAmount] = useState(transaction?.eventAmount !== undefined && transaction.eventAmount !== transaction.amountMinor ? String(transaction.eventAmount / 100) : "");
   const selectedAccount = accounts.find(account => account.id === accountId);
   const activeModes = selectedAccount?.type === "investment" ? [] : selectedAccount?.paymentModes.filter(item => item.enabled) || [];
 
   function selectType(nextType: TxType) {
     setType(nextType);
+    if (nextType !== "EXPENSE") { setEventId(""); setEventAmount(""); }
     const nextCategory = nextType === "INCOME" ? prefs.incomes[0] : expenseNames[0];
     setCategory(nextCategory);
     setSubcategory((nextType === "INCOME" ? prefs.incomeSubs?.[nextCategory] : prefs.expenses[nextCategory])?.[0] || "");
@@ -72,8 +77,18 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
     if (type === "EXPENSE" && !activeModes.some(item => item.id === mode)) {
       setError("Choose an active payment mode for this account."); return;
     }
+    if (eventId && eventAmount.trim() && !/^\d+(?:\.\d{1,2})?$/.test(eventAmount.trim())) {
+      setError("Enter an event amount greater than zero with up to two decimal places."); return;
+    }
+    let allocation: { eventId?: string; eventAmount?: number } = {};
+    try {
+      const normalized = normalizeEventAllocation({ type, amountMinor, eventId: eventId || undefined,
+        eventAmount: eventId && eventAmount.trim() ? Math.round(Number(eventAmount) * 100) : undefined });
+      allocation = { eventId: normalized.eventId, eventAmount: normalized.eventAmount };
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Choose a valid event amount."); return; }
     const changes = {
       type, amountMinor, note: note.trim(), scope,
+      eventId: allocation.eventId, eventAmount: allocation.eventAmount,
       paymentModeId: type === "EXPENSE" ? mode : undefined,
       category: type === "TRANSFER" ? undefined : category,
       subcategory: type === "TRANSFER" ? undefined : subcategory || undefined,
@@ -148,11 +163,10 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
         {!transaction&&<div className="transaction-tabs quick-type-tabs">{(["EXPENSE","INCOME","TRANSFER"] as const).map(t=><button type="button" key={t} className={t===type?"active":""} onClick={()=>selectType(t)}>{t.toLowerCase()}</button>)}</div>}
         <div className="detail-summary"><img src={type==="TRANSFER"?"/assets/meowntracker-icon.svg":icon(category)} alt="" width={48} height={48} style={{width:48,height:48,objectFit:"cover",flexShrink:0}} /><div><strong>{note.split("—")[0].trim() || (type==="TRANSFER"?"Transfer":transaction?"Entry":"New transaction")}</strong><small>{type==="TRANSFER"?"Account transfer":category}{type!=="TRANSFER"&&subcategory ? " · " + subcategory : ""}</small><small>{type==="INCOME" ? "Deposited to" : type==="TRANSFER" ? "From" : "Paid from"}: {accountName}{type==="TRANSFER"?" → "+(accounts.find(a=>a.id===destination)?.name||"Choose account"):""}{type==="EXPENSE"&&mode ? " ("+(accounts.find(a=>a.id===accountId)?.paymentModes.find(m=>m.id===mode)?.name||"")+")" : ""}</small></div></div>
         <AmountCalculator value={amount} onChange={setAmount} className="detail-calc-card" quickAmounts={!transaction} />
-        {!transaction&&type!=="TRANSFER"&&accountFields}
-        <label className="detail-merchant">Merchant or note<input value={note} onChange={e=>setNote(e.target.value)} placeholder="Optional note" /></label>
-        <div className="detail-pair detail-date-pair"><label>Date<input type="date" value={date} onChange={e=>setDate(e.target.value)} /></label>
-        <label>Space<AppSelect aria-label="Transaction space" value={scope} onChange={e=>setScope(e.target.value as "personal"|"family")}><option value="personal">Personal</option><option value="family">Family</option></AppSelect></label></div>
-        {transaction&&type!=="TRANSFER"&&accountFields}
+        <div className="detail-metadata-pair"><label className="detail-merchant">Note or merchant<input value={note} onChange={e=>setNote(e.target.value)} placeholder="Optional note" /></label>
+        <label className="detail-date">Date<input type="date" value={date} onChange={e=>setDate(e.target.value)} /></label></div>
+        {type!=="TRANSFER"&&accountFields}
+        <label className="detail-space-field">Space<AppSelect aria-label="Transaction space" value={scope} onChange={e=>setScope(e.target.value as "personal"|"family")}><option value="personal">Personal</option><option value="family">Family</option></AppSelect></label>
       </div>
       <div className="detail-right">
         {type==="TRANSFER"&&<section className="detail-transfer"><h2>Transfer between accounts</h2><p>Move money between bank, cash, card, and investment accounts.</p>{accountFields}<small>Source and destination accounts must be different. Transfers do not count as income or expenses.</small></section>}
@@ -160,6 +174,9 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
         {type!=="TRANSFER" && <><div className="detail-cat-heading">Main category <span>{category}</span></div>
         <div className="detail-categories">{(type==="INCOME"?prefs.incomes:expenseNames).map(n=><button type="button" key={n} className={n===category?"selected":""} onClick={()=>{setCategory(n);setSubcategory((type==="INCOME"?prefs.incomeSubs?.[n]:prefs.expenses[n])?.[0]||"")}}><img src={icon(n)} alt="" width={32} height={32} style={{width:32,height:32,objectFit:"cover",flexShrink:0}} />{n}</button>)}</div>
         {<><div className="detail-cat-heading detail-subheading">Subcategory</div><div className="detail-chips">{(type==="INCOME"?prefs.incomeSubs?.[category]||[]:prefs.expenses[category]||[]).map(n=><button key={n} className={subcategory===n?"selected":""} onClick={()=>setSubcategory(n)}>{n}</button>)}</div></>}</>}
+        {type === "EXPENSE" && <EventAllocation eventId={eventId} amount={eventAmount} previousEventId={transaction?.eventId}
+          transactionAmountMinor={Math.round((evaluateAmountExpression(amount) ?? 0) * 100)}
+          onEvent={id => { setEventId(id); setEventAmount(""); setError(""); }} onAmount={value => { setEventAmount(value); setError(""); }} />}
         {error&&<p className="detail-form-error" role="alert">{error}</p>}
         <footer>{transaction && <button type="button" className="danger-button" disabled={saving} onClick={() => void remove()}>Delete entry</button>}<button type="button" className="primary-button" disabled={saving} onClick={() => void save()}>{saving ? "Saving..." : transaction ? "Save changes" : `Save ${type.toLowerCase()}`}</button></footer>
       </div>

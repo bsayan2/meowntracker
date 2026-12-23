@@ -6,6 +6,29 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function validEvent(data) {
+      return data.keys().hasOnly(['name', 'icon', 'status', 'createdAt'])
+        && data.keys().hasAll(['name', 'icon', 'status', 'createdAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.icon is string && data.icon.size() > 0 && data.icon.size() <= 32
+        && data.status in ['open', 'closed']
+        && data.createdAt is string && data.createdAt.size() > 0;
+    }
+
+    function validEventAllocation(userId, previousEventId) {
+      let data = request.resource.data;
+      return (!('eventId' in data) && !('eventAmount' in data))
+        || (data.keys().hasAll(['eventId', 'eventAmount', 'type', 'amountMinor'])
+          && data.type == 'EXPENSE'
+          && data.eventId is string && data.eventId.size() > 0
+          && data.amountMinor is int
+          && data.eventAmount is int && data.eventAmount > 0
+          && data.eventAmount <= data.amountMinor
+          && exists(/databases/$(database)/documents/users/$(userId)/events/$(data.eventId))
+          && (get(/databases/$(database)/documents/users/$(userId)/events/$(data.eventId)).data.status == 'open'
+            || previousEventId == data.eventId));
+    }
+
     function isMember(workspaceId) {
       return signedIn() && exists(
         /databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)
@@ -35,7 +58,20 @@ service cloud.firestore {
       }
 
       match /transactions/{transactionId} {
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read, delete: if signedIn() && request.auth.uid == userId;
+        allow create: if signedIn() && request.auth.uid == userId
+          && validEventAllocation(userId, '');
+        allow update: if signedIn() && request.auth.uid == userId
+          && validEventAllocation(userId, resource.data.get('eventId', ''));
+      }
+
+      match /events/{eventId} {
+        allow read, delete: if signedIn() && request.auth.uid == userId;
+        allow create: if signedIn() && request.auth.uid == userId
+          && validEvent(request.resource.data) && request.resource.data.status == 'open';
+        allow update: if signedIn() && request.auth.uid == userId
+          && validEvent(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
       }
 
       match /schedules/{scheduleId} {

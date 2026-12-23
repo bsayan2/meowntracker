@@ -234,8 +234,28 @@ progress::-moz-progress-bar { background:var(--red); border-radius:999px; }
 .transaction-payment-modes .MuiToggleButtonGroup-root .MuiToggleButton-root:hover { background:#e2e2de; }
 .transaction-payment-modes .MuiToggleButtonGroup-root .MuiToggleButton-root.Mui-selected:hover { background:#303030; }
 .transaction-payment-modes .detail-mode-warning { margin-top:8px; }
+.detail-metadata-pair { display:grid; grid-template-columns:minmax(0,1fr) 150px; gap:12px; }
+.detail-metadata-pair>label,.detail-space-field { min-width:0; }
+.detail-metadata-pair input { width:100%; }
+.transaction-event-allocation { margin-top:8px; padding:18px; background:#f5f5f3; border-radius:18px; }
+.transaction-event-allocation legend { float:left; width:100%; color:#111; font:400 16px Fredoka,sans-serif; margin-bottom:12px; }
+.transaction-event-allocation legend span { color:#575752; font:400 12px 'Varela Round',sans-serif; }
+.transaction-event-allocation .MuiToggleButtonGroup-root { clear:both; }
+.transaction-event-allocation .MuiToggleButton-root { gap:6px; max-width:100%; overflow-wrap:anywhere; }
+.transaction-event-allocation .MuiToggleButton-root>span { flex:none; font-size:16px; }
+.event-allocation-amount { margin-top:16px; clear:both; }
+.event-allocation-amount input { width:100%; }
+.event-allocation-amount small,.event-allocation-hint { display:block; margin:8px 0 0; color:#575752; font-size:12px; line-height:1.5; }
 @media(max-width:760px) {
   .transaction-detail-screen.adding-transaction .detail-card .detail-payment-panel { background:white; }
+  .adding-transaction .detail-metadata-pair { display:contents; }
+  .transaction-detail-screen.adding-transaction .detail-merchant { order:6; }
+  .transaction-detail-screen.adding-transaction .detail-date { order:7; }
+  .transaction-detail-screen.adding-transaction .detail-account-pair,.transaction-detail-screen.adding-transaction .detail-transfer { order:8; }
+  .transaction-detail-screen.adding-transaction .detail-space-field { order:9; }
+  .transaction-detail-screen.adding-transaction .transaction-event-allocation { order:10; background:white; margin-top:0; }
+  .transaction-detail-screen.adding-transaction .detail-form-error { order:11; }
+  .transaction-detail-screen.adding-transaction .detail-right footer { order:12; }
 }
 .app-shell:has(.transaction-detail-screen) .page-title { display:none; }
 @media(min-width:1024px) { .sidebar { height:100dvh; } .ledger-add { display:none; } }

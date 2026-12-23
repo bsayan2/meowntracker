@@ -1,7 +1,9 @@
 import { getDocs, onSnapshot, runTransaction, type Unsubscribe } from "firebase/firestore";
 import { db } from "./firebase";
-import { userAccountCollection as accountsPath, userTransactionCollection as transactionsPath, userAccount, userTransaction, newUserAccount, newUserTransaction, userScheduleCollection, userPreferences } from "./queries";
+import { userAccountCollection as accountsPath, userTransactionCollection as transactionsPath, userAccount, userTransaction, newUserAccount, newUserTransaction, userScheduleCollection, userPreferences, userEvent, userEventCollection } from "./queries";
 import { balanceAdjustment, validateTransaction, withBalances } from "../finance/ledger";
+import { normalizeEventAllocation, validateEventSelection } from "../finance/events";
+import type { SpendingEvent } from "../models/event";
 import type { Account, FinanceState, Transaction } from "../models/finance";
 
 const clean = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -50,13 +52,18 @@ export async function updateCloudAccount(uid: string, id: string, changes: Parti
   });
 }
 
-export async function addCloudTransaction(uid: string, input: Omit<Transaction, "id">): Promise<void> {
+export async function addCloudTransaction(uid: string, draft: Omit<Transaction, "id">): Promise<void> {
+  const input = normalizeEventAllocation(draft);
   const sourceRef = input.sourceAccountId ? userAccount(uid, input.sourceAccountId) : null;
   const destinationRef = input.destinationAccountId ? userAccount(uid, input.destinationAccountId) : null;
   await runTransaction(db, async tx => {
     const refs = [sourceRef, destinationRef].filter((ref): ref is NonNullable<typeof ref> => !!ref);
     const accounts = await Promise.all(refs.map(async ref => { const snapshot = await tx.get(ref); return snapshot.exists() ? { ...snapshot.data(), id: ref.id } as Account : null; }));
     validateTransaction(input, accounts.filter((account): account is Account => account !== null));
+    if (input.eventId) {
+      const snapshot = await tx.get(userEvent(uid, input.eventId));
+      validateEventSelection(snapshot.exists() ? { ...snapshot.data(), id: snapshot.id } as SpendingEvent : undefined);
+    }
     for (const account of accounts) {
       if (!account) continue;
       const delta = (account.id === input.destinationAccountId ? input.amountMinor : 0) - (account.id === input.sourceAccountId ? input.amountMinor : 0);
@@ -71,11 +78,15 @@ export async function updateCloudTransaction(uid: string, old: Transaction, chan
   await runTransaction(db, async tx => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists() || (snapshot.data().version ?? 1) !== (old.version ?? 1)) throw new Error("This entry changed on another device. Reload it before editing.");
-    const next = { ...old, ...changes };
+    const oldData = snapshot.data() as Transaction;
+    const next = normalizeEventAllocation({ ...oldData, id: old.id, ...changes });
     const refs = [next.sourceAccountId, next.destinationAccountId].filter((id): id is string => !!id).map(id => userAccount(uid, id));
     const accounts = await Promise.all(refs.map(async accountRef => { const account = await tx.get(accountRef); return account.exists() ? { ...account.data(), id: accountRef.id } as Account : null; }));
     validateTransaction(next, accounts.filter((account): account is Account => account !== null));
-    const oldData = snapshot.data() as Transaction;
+    if (next.eventId) {
+      const event = await tx.get(userEvent(uid, next.eventId));
+      validateEventSelection(event.exists() ? { ...event.data(), id: event.id } as SpendingEvent : undefined, oldData.eventId);
+    }
     const affectedIds = [...new Set([oldData.sourceAccountId, oldData.destinationAccountId, next.sourceAccountId, next.destinationAccountId].filter((id): id is string => !!id))];
     const affected = await Promise.all(affectedIds.map(async id => { const account = await tx.get(userAccount(uid, id)); return { id, data: account.data() as Account | undefined }; }));
     for (const account of affected) {
@@ -119,13 +130,13 @@ export async function setCloudAccountBalance(uid: string, account: Account, targ
 }
 
 export async function resetCloudLedger(uid: string): Promise<void> {
-  const [accounts, transactions, schedules] = await Promise.all([
-    getDocs(accountsPath(uid)), getDocs(transactionsPath(uid)), getDocs(userScheduleCollection(uid)),
+  const [accounts, transactions, schedules, events] = await Promise.all([
+    getDocs(accountsPath(uid)), getDocs(transactionsPath(uid)), getDocs(userScheduleCollection(uid)), getDocs(userEventCollection(uid)),
   ]);
   const preferences = userPreferences(uid);
-  if (accounts.size + transactions.size + schedules.size > 399) throw new Error("Too many records for one-step reset. Export a backup first.");
+  if (accounts.size + transactions.size + schedules.size + events.size > 399) throw new Error("Too many records for one-step reset. Export a backup first.");
   await runTransaction(db, async tx => {
-    const refs = [...accounts.docs, ...transactions.docs, ...schedules.docs].map(item => item.ref);
+    const refs = [...accounts.docs, ...transactions.docs, ...schedules.docs, ...events.docs].map(item => item.ref);
     await Promise.all(refs.map(ref => tx.get(ref)));
     await tx.get(preferences);
     refs.forEach(ref => tx.delete(ref));

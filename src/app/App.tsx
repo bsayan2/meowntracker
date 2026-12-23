@@ -5,6 +5,7 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import { signOutUser } from "../shared/firebase/auth";
 import { FinanceProvider, useFinance } from "../shared/finance/FinanceProvider";
+import { EventsProvider } from "../shared/finance/EventsProvider";
 import type { Transaction } from "../shared/models/finance";
 import { useAppController, type View } from "./useAppController";
 import { AccountsScreen } from "../features/accounts/AccountsScreen";
@@ -88,6 +89,7 @@ function App() {
   };
 
   return <FinanceProvider uid={user.uid}>
+    <EventsProvider key={user.uid} uid={user.uid}>
     <main className={`app-shell view-${view}`}>
       <aside className="sidebar">
         <div className="wordmark" aria-label="MeownTracker"><i /><span>meown<b>tracker</b></span></div>
@@ -115,6 +117,7 @@ function App() {
         {screen()}
       </section>
     </main>
+    </EventsProvider>
   </FinanceProvider>;
 }
 
