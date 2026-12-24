@@ -19,6 +19,7 @@ import { TransactionsScreen } from "../features/transactions/TransactionsScreen"
 import "../styles/responsive.css";
 import "../styles/app-shell.css";
 import "../styles/design-system.css";
+import "../features/analytics/analytics.css";
 
 const navItems = [
   ["home", "Home", Home],
@@ -42,6 +43,16 @@ function HomeRoute(props: Omit<ComponentProps<typeof HomeScreen>, "onSelectTrans
   return selected
     ? <TransactionDetailScreen prefs={props.prefs} transaction={selected} accounts={accounts} onBack={() => setSelected(null)} />
     : <HomeScreen {...props} onSelectTransaction={setSelected} />;
+}
+
+function AnalyticsRoute({ prefs }: { prefs: ComponentProps<typeof AnalyticsScreen>["prefs"] }) {
+  const { accounts, transactions } = useFinance();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = transactions.find(t => t.id === selectedId);
+  return <>
+    <div hidden={!!selected}><AnalyticsScreen prefs={prefs} onSelectTransaction={t => setSelectedId(t.id)} /></div>
+    {selected && <TransactionDetailScreen prefs={prefs} transaction={selected} accounts={accounts} onBack={() => setSelectedId(null)} />}
+  </>;
 }
 
 function App() {
@@ -75,7 +86,7 @@ function App() {
       case "transaction-add": return <TransactionScreen initialType={initialType} prefs={prefs}
         initialCategory={initialCategory} initialSpace={prefs.defaultSpace} onDone={() => setView("transactions")} />;
       case "accounts": return <AccountsScreen onTransfer={startTransfer} />;
-      case "analytics": return <AnalyticsScreen prefs={prefs} />;
+      case "analytics": return <AnalyticsRoute prefs={prefs} />;
       case "settings": return <Settings prefs={prefs} save={savePrefs} userId={activeUser.uid}
         workspaceId={activeWorkspaceId} schedules={schedules} />;
       case "scheduled": return <ScheduledScreen uid={activeUser.uid} items={schedules} prefs={prefs} onSync={syncNow} />;
@@ -84,7 +95,7 @@ function App() {
 
   const title: Record<View, string> = {
     home: "Home", transactions: "Transactions", "transaction-add": "Add transaction",
-    accounts: "Accounts & Payment Modes", analytics: "Cashflow & Yearly Analytics", settings: "Settings",
+    accounts: "Accounts & Payment Modes", analytics: "Analytics & Event Summaries", settings: "Settings",
     scheduled: "Scheduled",
   };
 

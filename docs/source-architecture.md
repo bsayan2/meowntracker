@@ -32,3 +32,15 @@ Transactions optionally store `eventId` and `eventAmount`. Despite its shorter n
 JSON backups include event definitions and transaction allocations. CSV exports include event ID, name, and allocated rupees. Reset clears events alongside the ledger, schedules, and preferences.
 
 Import direction is `shared → features → app`: shared code never imports a feature or the app, and features do not import each other. Import files directly; avoid barrel files and empty template folders. Add a feature subfolder only when its files warrant one.
+
+## Analytics
+
+`features/analytics/analytics.ts` derives reports from the existing ledger without storing aggregate balances. Date ranges use local calendar days and include the entire final day. Monthly and yearly comparisons use the same elapsed days in the preceding calendar period; other ranges compare the preceding span. Budget-cycle anchors clamp to the final day of short months.
+
+Analytics excludes generated balance adjustments from income, spending, comparisons, and budget pacing, and reports their signed net separately. Investment transfers show contributions and withdrawals; portfolio value is the current value across active investment accounts, independent of historical filters. The single budget preference applies to the entire ledger, independently of report filters.
+
+Event reports default to full history and include closed events. All event spending, charts, comparisons, and breakdowns use `eventAmount ?? amountMinor`; transaction rows also show the full expense. Selecting a breakdown or chart period filters the report's transaction list. The app opens transaction details while preserving the mounted report and its filters.
+
+Run `node scripts/test-analytics-ui.mjs` for an isolated, in-memory desktop/mobile browser check; no Firebase credentials or emulator are needed. Install Playwright Chromium first, or set `PLAYWRIGHT_CHANNEL` to an installed supported browser. The check covers closed-event selection, partial allocations, drill-down, custom dates, and mobile overflow; screenshots go to `.local/analytics-ui-checks`.
+
+The analytics layout follows the supplied Stitch overview and event reports, using scoped CSS and the app's existing category assets. Desktop places the chart beside the spending breakdown; mobile displays five chart periods at a time with previous/next navigation and retains a full keyboard-accessible period list. The About dialog uses MUI focus management and closes with Escape. Budget details expand independently of the selected report filters. Stitch's static example data and inline scripts are not used by the app.
