@@ -20,6 +20,7 @@ import "../styles/responsive.css";
 import "../styles/app-shell.css";
 import "../styles/design-system.css";
 import "../features/analytics/analytics.css";
+import "../styles/mobile.css";
 
 const navItems = [
   ["home", "Home", Home],
@@ -59,7 +60,7 @@ function App() {
   const app = useAppController();
   const [displayDate] = useState(() => new Date());
   const [userMenu, setUserMenu] = useState<HTMLElement | null>(null);
-  const { user, workspaceId, loading, error, view, setView, prefs, prefsReady, savePrefs,
+  const { user, workspaceId, loading, error, view, setView, goBack, previousView, prefs, prefsReady, savePrefs,
     schedules, syncStatus, syncing, syncNow, space, setSpace, initialCategory, initialType,
     quickAdd, startTransfer, signIn } = app;
 
@@ -82,9 +83,9 @@ function App() {
         onPrivacy={() => savePrefs({ ...prefs, privacy: !prefs.privacy })} onAdd={quickAdd}
         onHistory={() => setView("transactions")} onSettings={() => setView("settings")} />;
       case "transactions": return <TransactionsScreen prefs={prefs} space={space} onSpace={setSpace}
-        onAdd={() => setView("transaction-add")} onBack={() => setView("home")} />;
+        onAdd={() => quickAdd()} onBack={goBack} />;
       case "transaction-add": return <TransactionScreen initialType={initialType} prefs={prefs}
-        initialCategory={initialCategory} initialSpace={prefs.defaultSpace} onDone={() => setView("transactions")} />;
+        initialCategory={initialCategory} initialSpace={prefs.defaultSpace} onDone={goBack} />;
       case "accounts": return <AccountsScreen onTransfer={startTransfer} />;
       case "analytics": return <AnalyticsRoute prefs={prefs} />;
       case "settings": return <Settings prefs={prefs} save={savePrefs} userId={activeUser.uid}
@@ -98,6 +99,7 @@ function App() {
     accounts: "Accounts & Payment Modes", analytics: "Analytics & Event Summaries", settings: "Settings",
     scheduled: "Scheduled",
   };
+  const backLabel = `Back to ${previousView === "accounts" ? "Accounts" : previousView === "analytics" ? "Analytics" : title[previousView]}`;
 
   return <FinanceProvider uid={user.uid}>
     <EventsProvider key={user.uid} uid={user.uid}>
@@ -124,7 +126,7 @@ function App() {
           </Menu>
         </div></header>
         {syncStatus && <p role="status">{syncStatus}</p>}
-        <div className="page-title">{view === "settings" && <button className="mobile-page-back" aria-label="Back to Home" onClick={() => setView("home")}>←</button>}<h1><span className="desktop-page-title">{title[view]}</span><span className="mobile-page-title">{view === "accounts" ? "Accounts" : view === "analytics" ? "Analytics" : title[view]}</span></h1></div>
+        <div className="page-title">{view === "settings" && <button className="mobile-page-back" aria-label={backLabel} onClick={goBack}>←</button>}<h1><span className="desktop-page-title">{title[view]}</span><span className="mobile-page-title">{view === "accounts" ? "Accounts" : view === "analytics" ? "Analytics" : title[view]}</span></h1></div>
         {screen()}
       </section>
     </main>

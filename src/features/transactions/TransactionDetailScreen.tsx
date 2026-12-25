@@ -1,5 +1,6 @@
 import { AppSelect } from "../../shared/ui/AppSelect";
 import ToggleButton from "@mui/material/ToggleButton";
+import { ArrowLeft } from "lucide-react";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import { useState } from "react";
 import { evaluateAmountExpression } from "./calculator";
@@ -154,7 +155,7 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
   </div>;
   return <section className={"transaction-detail-screen "+(transaction?"editing-transaction":"adding-transaction")}>
     <header className="detail-header">
-      <div><button type="button" className="detail-back" onClick={onBack}>← <span>Back to Transactions</span></button>
+      <div><button type="button" className="detail-back" aria-label="Back" disabled={saving} onClick={onBack}><ArrowLeft size={20} aria-hidden="true" /></button>
       <img src="/assets/meowntracker-icon.svg" alt="" /><h1>{transaction?"Transaction detail":"Add transaction"}</h1></div>
       <span className="detail-space">Space: {scope === "personal" ? "Personal" : "Family"}</span>
     </header>
@@ -178,7 +179,7 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
           transactionAmountMinor={Math.round((evaluateAmountExpression(amount) ?? 0) * 100)}
           onEvent={id => { setEventId(id); setEventAmount(""); setError(""); }} onAmount={value => { setEventAmount(value); setError(""); }} />}
         {error&&<p className="detail-form-error" role="alert">{error}</p>}
-        <footer>{transaction && <button type="button" className="danger-button" disabled={saving} onClick={() => void remove()}>Delete entry</button>}<button type="button" className="primary-button" disabled={saving} onClick={() => void save()}>{saving ? "Saving..." : transaction ? "Save changes" : `Save ${type.toLowerCase()}`}</button></footer>
+        <footer>{transaction && <button type="button" className="danger-button" disabled={saving} onClick={() => void remove()}>Delete entry</button>}<div className="form-save-actions"><button type="button" className="cancel-button" disabled={saving} onClick={onBack}>Cancel</button><button type="button" className="primary-button" disabled={saving} onClick={() => void save()}>{saving ? "Saving..." : transaction ? "Save changes" : `Save ${type.toLowerCase()}`}</button></div></footer>
       </div>
     </div>
   </section>;

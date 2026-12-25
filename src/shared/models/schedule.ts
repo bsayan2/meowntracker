@@ -1,5 +1,6 @@
 export type Schedule = {
   id: string;
+  createdAt?: number;
   name: string;
   type: "EXPENSE" | "TRANSFER";
   amountMinor: number;

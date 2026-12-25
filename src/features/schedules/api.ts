@@ -1,4 +1,4 @@
-import { deleteDoc, onSnapshot, runTransaction, setDoc, type Unsubscribe } from "firebase/firestore";
+import { deleteDoc, onSnapshot, runTransaction, serverTimestamp, setDoc, Timestamp, type Unsubscribe } from "firebase/firestore";
 import { db } from "../../shared/firebase/firebase";
 import { newUserSchedule, userSchedule, userScheduleCollection } from "../../shared/firebase/queries";
 import { nextOccurrence, todayInZone } from "./recurrence";
@@ -8,7 +8,10 @@ import type { RecurringBill } from "./legacyBill";
 export function subscribeSchedules(uid: string, onChange: (items: Schedule[]) => void, onError: (error: Error) => void): Unsubscribe {
   return onSnapshot(userScheduleCollection(uid), { includeMetadataChanges: true }, snapshot => {
     if (snapshot.metadata.fromCache) return;
-    onChange(snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as Schedule));
+    onChange(snapshot.docs.map(item => {
+      const data = item.data();
+      return { ...data, id: item.id, createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : data.createdAt } as Schedule;
+    }));
   }, onError);
 }
 
@@ -16,7 +19,7 @@ export async function createSchedule(uid: string, input: Omit<Schedule, "id" | "
   if (!input.name.trim() || !input.sourceAccountId || !Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(input.startDate) || Number.isNaN(Date.parse(`${input.startDate}T12:00:00Z`))) throw new Error("Enter a valid schedule.");
   if (input.type === "TRANSFER" && (!input.destinationAccountId || input.destinationAccountId === input.sourceAccountId)) throw new Error("Choose a different destination account.");
   if (input.type === "EXPENSE" && !input.category) throw new Error("Choose an expense category.");
-  await setDoc(newUserSchedule(uid), { ...input, name: input.name.trim() });
+  await setDoc(newUserSchedule(uid), { ...input, name: input.name.trim(), createdAt: serverTimestamp() });
 }
 
 export async function updateSchedule(uid: string, id: string, input: Omit<Schedule, "id" | "lastProcessedDate">): Promise<void> {
@@ -33,7 +36,10 @@ export async function updateSchedule(uid: string, id: string, input: Omit<Schedu
     while (current.lastProcessedDate && nextDueDate <= current.lastProcessedDate) nextDueDate = nextOccurrence(updated, nextDueDate);
     const { id: _id, ...stored } = { ...updated, nextDueDate };
     void _id;
-    tx.set(ref, stored);
+    // Preserve the original server timestamp even when the editor omits it.
+    const { createdAt: _createdAt, ...changes } = stored;
+    void _createdAt;
+    tx.set(ref, { ...changes, ...(current.createdAt !== undefined ? { createdAt: current.createdAt } : {}) });
   });
 }
 

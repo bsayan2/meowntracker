@@ -8,6 +8,8 @@ export type Account = {
   currentBalanceMinor: number;
   paymentModes: PaymentMode[];
   archived?: boolean;
+  /** Creation time in milliseconds; older accounts may not have one. */
+  createdAt?: number;
   version?: number;
 };
 

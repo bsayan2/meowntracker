@@ -39,6 +39,7 @@ export function EventsSection() {
     <form className="event-add-form" onSubmit={event => void create(event)}>
       <div className="event-icon-picker"><AppSelect aria-label="New event icon" value={icon} disabled={!ready || adding} onChange={event => setIcon(event.target.value)}>{eventIcons.map(item => <option key={item.icon} value={item.icon}>{item.icon} {item.label}</option>)}</AppSelect></div>
       <input aria-label="New event name" maxLength={100} required value={name} disabled={!ready || adding} onChange={event => setName(event.target.value)} placeholder="Event name, e.g. Goa Trip" />
+      {(name || icon !== eventIcons[0].icon) && <button type="button" disabled={adding} onClick={() => { setName(""); setIcon(eventIcons[0].icon); setError(""); }}>Cancel</button>}
       <button className="primary-button" type="submit" disabled={!ready || adding || !name.trim()}><Plus size={16} /> {adding ? "Adding…" : "Add event"}</button>
     </form>
     {(error || syncError) && <p role="alert" className="error">{error || syncError}</p>}

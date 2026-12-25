@@ -1,4 +1,4 @@
-import { getDocs, onSnapshot, runTransaction, type Unsubscribe } from "firebase/firestore";
+import { getDocs, onSnapshot, runTransaction, serverTimestamp, Timestamp, type Unsubscribe } from "firebase/firestore";
 import { db } from "./firebase";
 import { userAccountCollection as accountsPath, userTransactionCollection as transactionsPath, userAccount, userTransaction, newUserAccount, newUserTransaction, userScheduleCollection, userPreferences, userEvent, userEventCollection } from "./queries";
 import { balanceAdjustment, validateTransaction, withBalances } from "../finance/ledger";
@@ -14,7 +14,10 @@ export function subscribeLedger(uid: string, onChange: (state: FinanceState) => 
   const publish = () => { if (accounts && transactions) onChange(withBalances(accounts, transactions)); };
   const stopAccounts = onSnapshot(accountsPath(uid), { includeMetadataChanges: true }, snapshot => {
     if (snapshot.metadata.fromCache) return;
-    accounts = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as Account);
+    accounts = snapshot.docs.map(item => {
+      const data = item.data();
+      return { ...data, id: item.id, createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : data.createdAt } as Account;
+    });
     publish();
   }, onError);
   const stopTransactions = onSnapshot(transactionsPath(uid), { includeMetadataChanges: true }, snapshot => {
@@ -29,14 +32,14 @@ export async function ensureCashWallet(uid: string): Promise<void> {
   const ref = userAccount(uid, "cash-wallet");
   await runTransaction(db, async tx => {
     if ((await tx.get(ref)).exists()) return;
-    tx.set(ref, { name: "Cash Wallet", type: "cash", openingBalanceMinor: 0, currentBalanceMinor: 0, version: 1, paymentModes: [{ id: "cash", name: "Cash", enabled: true }] });
+    tx.set(ref, { name: "Cash Wallet", type: "cash", openingBalanceMinor: 0, currentBalanceMinor: 0, version: 1, createdAt: serverTimestamp(), paymentModes: [{ id: "cash", name: "Cash", enabled: true }] });
   });
 }
 
 export async function createCloudAccount(uid: string, input: Omit<Account, "id" | "currentBalanceMinor">): Promise<void> {
   if (!input.name.trim() || !Number.isSafeInteger(input.openingBalanceMinor) || input.openingBalanceMinor < 0) throw new Error("Enter a valid account name and opening balance.");
   await runTransaction(db, async tx => {
-    tx.set(newUserAccount(uid), clean({ ...input, name: input.name.trim(), paymentModes: input.type === "investment" ? [] : input.paymentModes, currentBalanceMinor: input.openingBalanceMinor, version: 1 }));
+    tx.set(newUserAccount(uid), { ...clean({ ...input, name: input.name.trim(), paymentModes: input.type === "investment" ? [] : input.paymentModes, currentBalanceMinor: input.openingBalanceMinor, version: 1 }), createdAt: serverTimestamp() });
   });
 }
 
@@ -45,8 +48,9 @@ export async function updateCloudAccount(uid: string, id: string, changes: Parti
   await runTransaction(db, async tx => {
     const old = await tx.get(ref);
     if (!old.exists()) throw new Error("Account no longer exists.");
-    const { currentBalanceMinor: _derived, ...stored } = changes;
+    const { currentBalanceMinor: _derived, createdAt: _createdAt, ...stored } = changes;
     void _derived;
+    void _createdAt;
     const nextType = stored.type ?? old.data().type;
     tx.update(ref, { ...clean(stored), ...(nextType === "investment" ? { paymentModes: [] } : {}), version: (old.data().version ?? 1) + 1 });
   });

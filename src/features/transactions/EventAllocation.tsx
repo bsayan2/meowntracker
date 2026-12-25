@@ -1,3 +1,4 @@
+import { NumericInput } from "../../shared/ui/NumericInput";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import { useSpendingEvents } from "../../shared/finance/useSpendingEvents";
@@ -27,7 +28,7 @@ export function EventAllocation({ eventId, amount, transactionAmountMinor, previ
     {!ready && !error && <p className="event-allocation-hint" role="status">Loading events…</p>}
     {ready && !events.some(event => event.status === "open") && !eventId && <p className="event-allocation-hint">Add an open event in Settings → Categories & Events to allocate spending.</p>}
     {eventId && <div className="event-allocation-amount"><label>Amount for event (₹)
-      <input aria-label="Amount for event (₹)" type="number" inputMode="decimal" min="0.01" step="0.01"
+      <NumericInput aria-label="Amount for event (₹)" inputMode="decimal" min="0.01" step="0.01"
         max={transactionAmountMinor > 0 ? transactionAmountMinor / 100 : undefined} value={amount}
         onChange={event => onAmount(event.target.value)} placeholder="Full transaction amount" aria-describedby="event-allocation-help" />
     </label><small id="event-allocation-help">Leave blank for the full amount{transactionAmountMinor > 0 ? ` (${rupees(transactionAmountMinor)})` : ""}, or enter a partial amount.</small></div>}

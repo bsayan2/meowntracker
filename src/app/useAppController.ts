@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import { signInWithGoogle, subscribeToAuthChanges } from "../shared/firebase/auth";
 import { ensureMainWorkspace } from "../shared/firebase/workspace";
@@ -10,14 +10,19 @@ import type { Schedule } from "../shared/models/schedule";
 import type { Preferences, Space } from "../shared/models/preferences";
 import type { TxType } from "../shared/models/finance";
 
-export type View = "home" | "accounts" | "transactions" | "transaction-add" | "analytics" | "scheduled" | "settings";
+import { initialNavigation, navigationReducer, type View } from "./navigation";
+export type { View } from "./navigation";
 
 export function useAppController() {
   const [user, setUser] = useState<User | null>(null);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [view, setView] = useState<View>("home");
+  const [navigation, dispatchNavigation] = useReducer(navigationReducer, initialNavigation);
+  const { view } = navigation;
+  const previousView = navigation.history.at(-1) ?? "home";
+  const setView = (next: View) => dispatchNavigation({ type: "open", view: next });
+  const goBack = () => dispatchNavigation({ type: "back" });
   const [prefs, setPrefs] = useState(() => loadPrefs("guest"));
   const [prefsReady, setPrefsReady] = useState(false);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
@@ -117,7 +122,7 @@ export function useAppController() {
     catch (cause) { setError(cause instanceof Error ? cause.message : "Google sign-in failed."); }
   }
 
-  return { user, workspaceId, loading, error, view, setView, prefs, prefsReady, savePrefs,
+  return { user, workspaceId, loading, error, view, setView, goBack, previousView, prefs, prefsReady, savePrefs,
     schedules, syncStatus, syncing, syncNow, space, setSpace, initialCategory, initialType,
     quickAdd, startTransfer, signIn };
 }

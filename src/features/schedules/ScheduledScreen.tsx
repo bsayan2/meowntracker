@@ -1,13 +1,15 @@
+import { NumericInput } from "../../shared/ui/NumericInput";
 import Switch from "@mui/material/Switch";
 import { AppSelect } from "../../shared/ui/AppSelect";
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, CalendarDays, CircleDollarSign, Pencil, Plus, Repeat2, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, CircleDollarSign, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useFinance } from "../../shared/finance/FinanceProvider";
 import { rupees } from "../../shared/formatMoney";
 import type { Preferences } from "../../shared/models/preferences";
 import type { Schedule } from "../../shared/models/schedule";
 import { useScheduleController } from "./useScheduleController";
 import { localToday } from "./recurrence";
+import { orderSchedules } from "./scheduleOrder";
 import "./scheduled.css";
 
 type Draft = Omit<Schedule, "id" | "lastProcessedDate">;
@@ -26,7 +28,7 @@ export function ScheduledScreen({ uid, items, prefs, onSync }: { uid: string; it
   const active = items.filter(item => item.active);
   const investments = active.filter(item => item.type === "TRANSFER" && accounts.find(account => account.id === item.destinationAccountId)?.type === "investment");
   const expenses = active.filter(item => item.type === "EXPENSE");
-  const visible = items.filter(item => period === "all" || item.frequency === period).sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate));
+  const visible = orderSchedules(items.filter(item => period === "all" || item.frequency === period));
 
   function openEditor(item?: Schedule) {
     const today = localToday();
@@ -46,13 +48,13 @@ export function ScheduledScreen({ uid, items, prefs, onSync }: { uid: string; it
   }
 
   if (draft && editing) return <section className="schedule-editor">
-    <header className="schedule-task-header"><button className="schedule-back" onClick={() => setEditing(null)}><ArrowLeft size={16} /> Back to Scheduled</button><img src="/assets/meowntracker-icon.svg" alt="" width={36} height={36}/><h1>{editing === "new" ? "New schedule" : "Edit schedule"}</h1></header>
+    <header className="schedule-task-header"><button type="button" className="schedule-back" aria-label="Back" onClick={() => setEditing(null)}><ArrowLeft size={20} aria-hidden="true" /></button><img src="/assets/meowntracker-icon.svg" alt="" width={36} height={36}/><h1>{editing === "new" ? "New schedule" : "Edit schedule"}</h1></header>
     <div className="schedule-editor-heading"><span><CalendarDays /></span><div><h2>{editing === "new" ? "Create a schedule" : "Edit schedule"}</h2><p>Set up a recurring ledger entry for a transfer or expense.</p></div></div>
     {error && <p className="error" role="alert">{error}</p>}
     <form onSubmit={event => void save(event)}><div className="schedule-form-grid">
       <div className="schedule-form-card"><h3>Schedule details</h3><p>What should be recorded?</p>
         <label>TRANSACTION TYPE</label><div className="schedule-type-picker"><button type="button" className={draft.type === "TRANSFER" ? "selected" : ""} onClick={() => change("type", "TRANSFER")}><Repeat2 size={18} /> Transfer</button><button type="button" className={draft.type === "EXPENSE" ? "selected" : ""} onClick={() => change("type", "EXPENSE")}><CircleDollarSign size={18} /> Expense</button></div>
-        <label htmlFor="schedule-amount">AMOUNT</label><div className="schedule-amount"><span>₹</span><input id="schedule-amount" required type="number" min="0.01" step="0.01" value={draft.amountMinor ? draft.amountMinor / 100 : ""} onChange={event => change("amountMinor", Math.round(Number(event.target.value) * 100))} placeholder="0.00" /></div>
+        <label htmlFor="schedule-amount">AMOUNT</label><div className="schedule-amount"><span>₹</span><NumericInput id="schedule-amount" required min="0.01" step="0.01" value={draft.amountMinor ? draft.amountMinor / 100 : ""} onChange={event => change("amountMinor", Math.round(Number(event.target.value) * 100))} placeholder="0.00" /></div>
         <label htmlFor="schedule-name">SCHEDULE NAME</label><input id="schedule-name" required value={draft.name} onChange={event => change("name", event.target.value)} placeholder="e.g. Monthly investment" />
         <label htmlFor="schedule-scope">SPACE</label><AppSelect aria-label="Schedule space" id="schedule-scope" value={draft.scope} onChange={event => change("scope", event.target.value as Schedule["scope"])}><option value="personal">Personal</option><option value="family">Family</option></AppSelect>
         <label className="schedule-switch-line"><span><strong>Auto record</strong><small>Record due entries when you open the app or press Sync.</small></span><Switch checked={draft.active} onChange={(_, checked) => change("active", checked)} slotProps={{input:{"aria-label":"Auto record schedule"}}}/></label>
@@ -72,7 +74,7 @@ export function ScheduledScreen({ uid, items, prefs, onSync }: { uid: string; it
     {error && <p className="error" role="alert">{error}</p>}
     <div className="schedule-summary-grid"><article className="schedule-summary-card total"><span>MONTHLY AUTO-DEDUCT</span><strong>{rupees(Math.round(active.reduce((sum, item) => sum + monthly(item), 0)))}</strong><small>Estimated monthly equivalent · {active.length} active rules</small></article><article className="schedule-summary-card invest"><span>TO INVESTMENTS</span><strong>{rupees(Math.round(investments.reduce((sum, item) => sum + monthly(item), 0)))}</strong><small>{investments.length} active transfer rules</small></article><article className="schedule-summary-card expense"><span>SCHEDULED EXPENSES</span><strong>{rupees(Math.round(expenses.reduce((sum, item) => sum + monthly(item), 0)))}</strong><small>{expenses.length} active expense rules</small></article></div>
     <div className="schedule-list-heading"><div><h3>Your schedules</h3><p>Manage when recurring entries are recorded.</p></div><div className="schedule-filters" aria-label="Filter schedules">{(["all", "daily", "monthly", "yearly"] as Period[]).map(value => <button key={value} className={period === value ? "selected" : ""} onClick={() => setPeriod(value)}>{value[0].toUpperCase() + value.slice(1)}</button>)}</div></div>
-    <div className="schedule-list">{!visible.length && <div className="schedule-empty">No {period === "all" ? "scheduled transactions" : `${period} schedules`} yet. Create one to get started.</div>}{visible.map(item => <article className="schedule-item" key={item.id}><span className={`schedule-item-icon ${item.type.toLowerCase()}`}>{item.type === "TRANSFER" ? <Repeat2 size={22} /> : <CircleDollarSign size={22} />}</span><div className="schedule-item-main"><div><strong>{item.name}</strong><span className={`schedule-type-badge ${item.type.toLowerCase()}`}>{item.type}</span></div><small>{accountName(item.sourceAccountId)} {item.type === "TRANSFER" ? `→ ${accountName(item.destinationAccountId)}` : `· ${item.category ?? "Expense"}`}</small><small>{item.frequency} · Next {dateLabel(item.nextDueDate)}{item.lastProcessedDate ? ` · Last recorded ${dateLabel(item.lastProcessedDate)}` : ""}</small></div><div className="schedule-item-side"><strong>{rupees(item.amountMinor)}</strong><small>{item.frequency}</small></div><Switch checked={item.active} onChange={(_, checked) => void setActive(item.id, checked)} slotProps={{input:{"aria-label":(item.active?"Pause ":"Resume ")+item.name}}}/><div className="schedule-item-actions"><button onClick={() => openEditor(item)} aria-label={`Edit ${item.name}`}><Pencil size={16} /><span>Edit</span></button><button onClick={() => void remove(item.id)} aria-label={`Delete ${item.name}`}><Trash2 size={16} /></button></div></article>)}</div>
+    <div className="schedule-list">{!visible.length && <div className="schedule-empty">No {period === "all" ? "scheduled transactions" : `${period} schedules`} yet. Create one to get started.</div>}{visible.map(item => <article className="schedule-item" key={item.id}><button type="button" className="schedule-card-edit" aria-label={`Edit ${item.name}`} onClick={() => openEditor(item)} /><span className={`schedule-item-icon ${item.type.toLowerCase()}`}>{item.type === "TRANSFER" ? <Repeat2 size={22} /> : <CircleDollarSign size={22} />}</span><div className="schedule-item-main"><div><strong>{item.name}</strong><span className={`schedule-type-badge ${item.type.toLowerCase()}`}>{item.type}</span></div><small>{accountName(item.sourceAccountId)} {item.type === "TRANSFER" ? `→ ${accountName(item.destinationAccountId)}` : `· ${item.category ?? "Expense"}`}</small><small>{item.frequency} · Next {dateLabel(item.nextDueDate)}{item.lastProcessedDate ? ` · Last recorded ${dateLabel(item.lastProcessedDate)}` : ""}</small></div><div className="schedule-item-side"><strong>{rupees(item.amountMinor)}</strong><small>{item.frequency}</small></div><Switch checked={item.active} onChange={(_, checked) => void setActive(item.id, checked)} slotProps={{input:{"aria-label":(item.active?"Pause ":"Resume ")+item.name}}}/><div className="schedule-item-actions"><button onClick={() => void remove(item.id)} aria-label={`Delete ${item.name}`}><Trash2 size={16} /></button></div></article>)}</div>
     <div className="schedule-bottom-grid"><div><strong>Built for your ledger</strong><p>Transfers move value between accounts. Expenses debit the selected account. Each due date is recorded once across your devices.</p></div><div><strong>Next auto-record</strong><p>{active.length ? `Next due ${dateLabel([...active].sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate))[0].nextDueDate)}. Open the app or use Sync to process it.` : "Activate a schedule to see its next due date."}</p></div></div>
   </section>;
 }
