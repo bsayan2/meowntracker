@@ -19,7 +19,7 @@ if (files.includes("firebase-config.json")) {
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(dist, join(output, "dist"), { recursive: true, force: true });
-for (const name of ["firebase.json", "firestore.rules", "firebase-config.example.json", "PREBUILT-README.md", "LICENSE"]) {
+for (const name of ["firebase.json", "firestore.rules", "firestore.indexes.json", "firebase-config.example.json", "PREBUILT-README.md", "LICENSE"]) {
   const source = join(projectRoot, name);
   if (!(await stat(source)).isFile()) throw new Error(`Missing ${name}`);
   await cp(source, join(output, name), { force: true });

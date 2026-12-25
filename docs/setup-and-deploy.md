@@ -13,13 +13,13 @@ The web config is public browser configuration. Keep service account credentials
 
 ## Path A: install the prebuilt app
 
-1. Download and extract a published MeownTracker prebuilt package. Its root should contain `PREBUILT-README.md`, `firebase.json`, `firestore.rules`, `firebase-config.example.json`, and `dist/index.html`.
+1. Download and extract a published MeownTracker prebuilt package. Its root should contain `PREBUILT-README.md`, `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `firebase-config.example.json`, and `dist/index.html`.
 2. Copy `firebase-config.example.json` to `dist/firebase-config.json`. Fill it with values from **your** registered Firebase web app. At minimum, `apiKey`, `authDomain`, `projectId`, and `appId` must be nonempty. Include `storageBucket`, `messagingSenderId`, and `measurementId` if supplied. Confirm `projectId` equals the ID you intend to deploy to.
 3. Open a terminal in the extracted package root. Install [Firebase CLI](https://firebase.google.com/docs/cli) if needed, then run `firebase login` and `firebase projects:list`. No source build is required.
 4. Deploy rules first, then Hosting:
 
 ```powershell
-firebase deploy --only firestore:rules --project YOUR_PROJECT_ID
+firebase deploy --only firestore:rules,firestore:indexes --project YOUR_PROJECT_ID
 firebase deploy --only hosting --project YOUR_PROJECT_ID
 ```
 
@@ -38,7 +38,13 @@ Keep `public/firebase-config.json` and deployment credentials out of Git. The re
 
 Check that `https://YOUR_PROJECT_ID.web.app/firebase-config.json` returns the expected `projectId`. Sign in, add an account and expense, and confirm they appear in a second browser profile signed in with the same Google account. Check that another account has a separate ledger. Test a transfer and balance adjustment. Validate Firestore rules with the Emulator before storing important data.
 
-Accounts and transactions sync. Scheduled bills and preferences remain browser-local. Old browser-only ledger data is discarded. Export a JSON backup before a major upgrade. JSON backup import is not yet supported.
+Accounts, transactions, schedules, and preferences sync under the signed-in Google account. Due schedules are processed when the app opens, regains focus, or Sync now is pressed; no transfer runs while every device is closed. Existing browser bills are copied as paused expense schedules so they cannot unexpectedly deduct money. Review each copied schedule before resuming it. Old browser-only ledger data is discarded. Export a JSON backup before a major upgrade. JSON backup import is not yet supported.
+
+Spending events also sync to the same Google account. Create and close them in Settings > Categories & Events. Quick Add offers only open events for new expenses; leave Amount for event blank to allocate the full expense, or enter a positive partial amount. Closing an event preserves its historical total. Allocations organize spending without adding a second account debit. Include the updated Firestore rules when upgrading to this feature.
+
+For local event persistence and UID-isolation checks, use Node 26, the Firebase CLI, and Java 25 or later, then run `npm run test:firestore`. It starts an isolated Firestore Emulator with project ID `demo-meowntracker-rules`; the test script refuses to run without the local emulator. `npm run check` also covers allocation limits, full-amount defaults, historical totals, and unchanged account balance effects.
+
+For desktop and mobile browser checks, install the test browser with `npx playwright install chromium`, then run `npm run test:events-ui`. This uses the same isolated emulator and a test-only sign-in fixture; it never signs in to Google or writes production data. It exercises actual app adapters for event creation, partial/full allocation, closed history, balance reversal, backup, reset, and sync to a second browser. Screenshots are written under the ignored `.local/event-ui-checks` directory. An installed browser channel can be selected with `PLAYWRIGHT_CHANNEL` (for example, `msedge`).
 
 ## Update an installation
 
@@ -52,7 +58,7 @@ For a prebuilt installation, extract the new package and copy your existing `fir
 | `auth/unauthorized-domain` | Add the exact site hostname in Authentication > Settings > Authorized domains. |
 | Workspace setup or `permission-denied` | Confirm `projectId`, the Firestore database, the signed-in Google account, and that `firestore.rules` was deployed to the same project. |
 | Site shows another project's ledger | Check the deployed `/firebase-config.json` and redeploy the correct file to your project. |
-| Same account does not sync on two devices | Confirm both use the same Google UID and Firebase project. Bills and preferences are local only. |
+| Same account does not sync on two devices | Confirm both use the same Google UID and Firebase project, and that the updated Firestore rules and indexes were deployed. |
 | Firebase CLI cannot access the project | Run `firebase projects:list`, verify your CLI login account, and use `--project YOUR_PROJECT_ID`. |
 
 Official references: [Firebase Hosting](https://firebase.google.com/docs/hosting/quickstart), [Firebase web configuration](https://firebase.google.com/docs/projects/learn-more), and [Firestore rules](https://firebase.google.com/docs/firestore/security/get-started).

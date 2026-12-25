@@ -36,3 +36,8 @@ screens/
 public/images/
 ui-check.mjs
 *.tsbuildinfo
+
+# Local supplied design exports
+/stitch_meowtracker_expense_tracker/
+/stitch_meowtracker_expense_tracker.zip
+/docs/stitch-ui-reference.html

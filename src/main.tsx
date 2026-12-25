@@ -1,18 +1,20 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.css";
-import "./detail-layout.css";
-import "./home-dashboard.css";
+import { ThemeProvider } from "@mui/material/styles";
+import { theme } from "./shared/ui/theme";
+import "./styles/index.css";
+import "./features/transactions/detail-layout.css";
+import "./features/home/home-dashboard.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("App root element is missing.");
 const root = createRoot(rootElement);
 
-void import("./App.tsx")
+void import("./app/App.tsx")
   .then(({ default: App }) => {
     root.render(
       <StrictMode>
-        <App />
+        <ThemeProvider theme={theme}><App /></ThemeProvider>
       </StrictMode>,
     );
   })

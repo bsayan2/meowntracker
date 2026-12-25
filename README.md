@@ -17,11 +17,11 @@ The Firebase web config contains public client identifiers. Authentication and F
 
 ## What syncs
 
-Accounts and transactions live under `users/{uid}` in Firestore. The same Google account sees its ledger on multiple devices; different Google accounts have separate ledgers. `Personal` and `Family` are transaction tags. Scheduled bills and preferences still live in browser local storage and do not sync.
+Accounts, transactions, recurring schedules, and preferences live under `users/{uid}` in Firestore. The same Google account sees them on multiple devices; different Google accounts have separate data. `Personal` and `Family` are transaction tags. Due schedules are processed when the app opens or the user presses Sync now, so they do not run while all devices are closed.
 
 Balances use integer paise. Opening balances can be arbitrary; later manual balance changes create an income or expense adjustment. Transfers move money between accounts. JSON and CSV export are available, while JSON backup import is not implemented. Old browser-only ledger data is discarded when the app loads.
 
-Investment accounts are shown separately from bank and cash balances. They have no payment modes and cannot pay expenses or scheduled bills; transfers can move money into or out of them.
+Investment accounts are shown separately from bank and cash balances. They have no payment modes and cannot pay expenses; scheduled transfers can move money into or out of them.
 
 ## Development
 

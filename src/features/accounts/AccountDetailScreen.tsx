@@ -1,7 +1,11 @@
+import { AppSelect } from "../../shared/ui/AppSelect";
+import { AmountInput } from "../../shared/ui/AmountInput";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Landmark, Wallet, X } from "lucide-react";
-import { defaultPaymentModes, useFinance, type Account, type PaymentMode } from "../../state/FinanceStore";
-import { rupees } from "../../state/preferences";
+import { useFinance } from "../../shared/finance/FinanceProvider";
+import { defaultPaymentModes } from "./defaultPaymentModes";
+import type { Account, PaymentMode } from "../../shared/models/finance";
+import { rupees } from "../../shared/formatMoney";
 
 export function AccountDetailScreen({ account, onBack }: { account?: Account; onBack: () => void }) {
   const { addAccount, updateAccount, setAccountBalance, deleteAccount, transactions } = useFinance();
@@ -57,12 +61,12 @@ export function AccountDetailScreen({ account, onBack }: { account?: Account; on
   }
 
   return <section className="account-detail">
-    <header className="account-detail-header"><button type="button" onClick={onBack} aria-label="Back to accounts"><ArrowLeft size={20}/></button><div><span>ACCOUNTS</span><h1>{account ? "Edit account" : "Add account"}</h1></div></header>
+    <header className="account-detail-header"><button type="button" aria-label="Back" disabled={saving} onClick={onBack}><ArrowLeft size={20} aria-hidden="true" /></button><div><span>ACCOUNTS</span><h1>{account ? "Edit account" : "Add account"}</h1></div></header>
     <div className="account-detail-summary"><div className="account-symbol">{type === "cash" ? <Wallet size={24}/> : <Landmark size={24}/>}</div><div><strong>{name.trim() || "New account"}</strong><small>{type.replace("_", " ")}</small></div><b>{rupees(account?.currentBalanceMinor ?? (Number.isSafeInteger(amountMinor) ? amountMinor : 0))}</b></div>
     <form className="account-detail-form" onSubmit={save}>
       <label>Account name<input required value={name} onChange={event => { setName(event.target.value); setError(""); }} placeholder={type === "investment" ? "e.g. Long-term investments" : "e.g. Everyday account"}/></label>
-      {!account && <label>Account type<select value={type} onChange={event => { setType(event.target.value as Account["type"]); setError(""); }}><option value="bank">Bank account</option><option value="credit_card">Credit card</option><option value="cash">Cash Wallet</option><option value="investment">Investment</option></select></label>}
-      {type === "credit_card" ? <p className="account-detail-note">Credit card balance updates through transactions.</p> : <label>{type === "investment" ? account ? "Current invested value (INR)" : "Opening invested value (INR)" : account ? "Current balance (INR)" : "Opening balance (INR)"}<input type="number" min="0" step="0.01" required={!!account} value={balance} onChange={event => { setBalance(event.target.value); setError(""); }} placeholder="0"/></label>}
+      {!account && <label>Account type<AppSelect aria-label="Account type" value={type} onChange={event => { setType(event.target.value as Account["type"]); setError(""); }}><option value="bank">Bank account</option><option value="credit_card">Credit card</option><option value="cash">Cash Wallet</option><option value="investment">Investment</option></AppSelect></label>}
+      {type === "credit_card" ? <p className="account-detail-note">Credit card balance updates through transactions.</p> : <label>{type === "investment" ? account ? "Current invested value (INR)" : "Opening invested value (INR)" : account ? "Current balance (INR)" : "Opening balance (INR)"}<AmountInput required={!!account} value={balance} onChange={value => { setBalance(value); setError(""); }} placeholder="0"/></label>}
       {type === "investment" && <p className="account-detail-note">Investment value is tracked separately from money available for payments. Use transfers to move money in or out.</p>}
       {account && type !== "credit_card" && difference !== 0 && <p className="account-adjustment-preview">{rupees(Math.abs(difference))} will be added as {difference > 0 ? "income" : "expense"} with the description “Balance adjustment”.</p>}
       {type !== "cash" && type !== "investment" && <section className="account-detail-modes"><h2>Payment modes</h2><p>Active modes appear when adding transactions from this account.</p><div className="account-mode-row">{modes.map(mode => <span className={mode.enabled ? "account-mode active" : "account-mode"} key={mode.id}><button type="button" aria-pressed={mode.enabled} onClick={() => setModes(modes.map(item => item.id === mode.id ? { ...item, enabled: !item.enabled } : item))}>{mode.enabled ? "✓ " : "○ "}{mode.name}</button><button type="button" aria-label={"Remove " + mode.name} onClick={() => setModes(modes.filter(item => item.id !== mode.id))}><X size={13}/></button></span>)}</div><div className="account-add-mode"><input aria-label="New payment mode" value={newMode} onChange={event => setNewMode(event.target.value)} placeholder="+ Add payment mode"/><button type="button" onClick={addMode}>Add</button></div></section>}
