@@ -116,7 +116,7 @@ progress::-moz-progress-bar { background:var(--red); border-radius:999px; }
 .accounts-transfer-callout { display:none; }
 .accounts-design .account-card-top { align-items:start; }
 .account-card-top small { line-height:1.5; }
-.app-shell:has(.account-detail) .page-title { display:none; }
+.app-shell:has(.app-view:not([hidden]) .account-detail) .page-title { display:none; }
 .settings-page { margin-top:4px; }
 .settings-tab-mobile { display:none; }
 .settings-tabs { border:0; }
@@ -186,9 +186,9 @@ progress::-moz-progress-bar { background:var(--red); border-radius:999px; }
 .schedule-type-picker button { border:0; border-radius:999px; padding:10px 8px; background:transparent; }
 .schedule-type-picker button.selected { color:var(--yellow); }
 .schedule-preview { background:#fef08a; }
-.app-shell:has(.schedule-editor) { display:block; }
-.app-shell:has(.schedule-editor) .sidebar,.app-shell:has(.schedule-editor) .app-header,.app-shell:has(.schedule-editor) .page-title { display:none; }
-.app-shell:has(.schedule-editor) .app-content { padding:0 0 48px; }
+.app-shell:has(.app-view:not([hidden]) .schedule-editor) { display:block; }
+.app-shell:has(.app-view:not([hidden]) .schedule-editor) .sidebar,.app-shell:has(.app-view:not([hidden]) .schedule-editor) .app-header,.app-shell:has(.app-view:not([hidden]) .schedule-editor) .page-title { display:none; }
+.app-shell:has(.app-view:not([hidden]) .schedule-editor) .app-content { padding:0 0 48px; }
 .schedule-editor { max-width:none; padding:0; }
 .schedule-task-header { display:flex; align-items:center; gap:16px; padding:16px max(32px,calc((100% - 896px)/2)); background:var(--ink); color:white; min-height:72px; }
 .schedule-task-header h1 { font-size:22px; white-space:nowrap; }
@@ -257,7 +257,7 @@ progress::-moz-progress-bar { background:var(--red); border-radius:999px; }
   .transaction-detail-screen.adding-transaction .detail-form-error { order:11; }
   .transaction-detail-screen.adding-transaction .detail-right footer { order:12; }
 }
-.app-shell:has(.transaction-detail-screen) .page-title { display:none; }
+.app-shell:has(.app-view:not([hidden]) .transaction-detail-screen) .page-title { display:none; }
 @media(min-width:1024px) { .sidebar { height:100dvh; } .ledger-add { display:none; } }
 @media(max-width:1200px) and (min-width:1024px) {
   .app-shell { grid-template-columns:224px minmax(0,1fr); }
@@ -399,7 +399,7 @@ progress::-moz-progress-bar { background:var(--red); border-radius:999px; }
   .schedule-task-header .schedule-back { font-size:12px; padding:7px 10px; }
   .schedule-editor>form { margin:20px 16px; padding:16px; }
   .schedule-form-card { padding:0; }
-  .app-shell:has(.schedule-editor) .sidebar { display:none; }
+  .app-shell:has(.app-view:not([hidden]) .schedule-editor) .sidebar { display:none; }
   .schedule-form-actions { bottom:0; margin:16px -32px -32px; padding-bottom:max(12px,env(safe-area-inset-bottom)); }
   .transaction-detail-screen { padding:0; }
   .detail-header { margin:0; padding:14px 16px; min-height:64px; }

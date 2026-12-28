@@ -17,7 +17,7 @@ html {
   scroll-padding-block: 24px calc(104px + env(safe-area-inset-bottom, 0px));
 }
 body, .auth-shell, .app-shell,
-.app-shell:has(.transaction-detail-screen) {
+.app-shell:has(.app-view:not([hidden]) .transaction-detail-screen) {
   min-height: 100svh;
 }
 .auth-shell {
@@ -41,10 +41,10 @@ body, .auth-shell, .app-shell,
   .app-shell select, .app-shell textarea,
   .app-shell .MuiSelect-select { font-size: max(1em, 16px); }
   input, select, textarea { min-width: 0; max-width: 100%; scroll-margin-block: 80px; }
-  .app-shell:has(.transaction-detail-screen) {
+  .app-shell:has(.app-view:not([hidden]) .transaction-detail-screen) {
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   }
-  .app-shell:has(.transaction-detail-screen) .app-content {
+  .app-shell:has(.app-view:not([hidden]) .transaction-detail-screen) .app-content {
     padding: 0 0 calc(104px + env(safe-area-inset-bottom, 0px));
   }
   .adding-transaction .detail-right footer {
@@ -60,4 +60,228 @@ body, .auth-shell, .app-shell,
   .user-actions { gap: 6px; }
   .mobile-brand-name { font-size: 14px; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Shared responsive contract. Keep these after the individual screen styles. */
+:root { --page-gutter: clamp(16px, 3vw, 32px); }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible,
+summary:focus-visible { outline: 2px solid #c81e1e; outline-offset: 3px; }
+.app-content > section, .app-content > div,
+.dashboard-columns > *, .analytics-columns > *, .accounts-add-fields > *,
+.schedule-form-grid > *, .settings-fields > * { min-width: 0; }
+.dashboard-row strong, .dashboard-row small, .ledger-mobile-list strong,
+.account-name, .schedule-item-main strong, .settings-list section {
+  overflow-wrap: anywhere;
+}
+.app-shell:has(.app-view:not([hidden]) :is(.transaction-detail-screen, .schedule-editor)) > .app-content > .page-title { display: none; }
+
+/* A compact sidebar leaves useful workspace on smaller laptops. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .app-shell { grid-template-columns: 208px minmax(0, 1fr); }
+  .sidebar { padding: 24px 12px; }
+  .wordmark span { font-size: 20px; }
+  .sidebar nav button { padding-inline: 12px; }
+  .app-content { padding-inline: 24px; }
+  .app-header { margin-inline: -24px; padding-inline: 24px; }
+  .dashboard-columns, .analytics-updated .analytics-columns { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .accounts-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .accounts-design .account-card-top { grid-template-columns: 44px minmax(0, 1fr); }
+  .accounts-design .account-card-balance { grid-column: 2; justify-items: start; }
+}
+
+@media (max-width: 1023px) {
+  .app-shell { --nav-height: 72px; }
+  .app-shell .app-content {
+    padding: 0 var(--page-gutter) calc(var(--nav-height) + 24px + env(safe-area-inset-bottom, 0px));
+  }
+  .app-header {
+    align-items: center;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding: 12px var(--page-gutter);
+    min-height: 68px;
+    gap: 12px;
+  }
+  .app-header > div:first-child { min-width: 0; }
+  .app-header .user-actions { flex-shrink: 0; gap: 6px; }
+  .app-header .user-actions .sync-button { min-height: 44px; padding: 8px; }
+  .app-header .user-actions .user-menu-trigger {
+    display: inline-flex;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 6px;
+  }
+  .user-menu-trigger > span:not(.user-avatar), .user-menu-trigger > svg { display: none; }
+  .app-shell .sidebar {
+    height: auto;
+    min-height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #303030;
+    box-shadow: 0 -4px 20px #1111110a;
+    padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .sidebar nav { max-width: 640px; margin-inline: auto; }
+  .app-shell .sidebar nav button {
+    min-width: 0;
+    min-height: 56px;
+    padding: 6px 2px;
+    gap: 5px;
+    border-radius: 14px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .sidebar nav button svg { width: 21px; height: 21px; }
+  .app-shell .sidebar nav button.nav-active { background: #fde047; color: #111; }
+  .app-shell .sidebar nav button.nav-active:hover { background: #f9d737; }
+  .page-title { margin-top: 24px; margin-bottom: 16px; }
+  .mobile-page-back { min-width: 44px; min-height: 44px; }
+  .app-shell.view-settings .app-content,
+  .app-shell:has(.app-view:not([hidden]) .account-detail) .app-content { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .app-shell:has(.app-view:not([hidden]) .account-detail) .sidebar { display: none; }
+  .app-shell:has(.app-view:not([hidden]) :is(.transaction-detail-screen, .schedule-editor)) .app-content { padding: 0; }
+  /* Let actions follow the form so the iOS keyboard cannot cover fields. */
+  .transaction-detail-screen .detail-right footer,
+  .adding-transaction .detail-right footer,
+  .schedule-editor .schedule-form-actions {
+    position: static;
+    margin: 8px 0 0;
+    padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #e2e2de;
+    background: transparent;
+    width: 100%;
+    gap: 12px;
+  }
+  .detail-right footer .danger-button { color: #b91c1c; background: #fee2e2; border-color: #f4c5c5; }
+  .detail-right footer .form-save-actions { flex: 1; flex-wrap: wrap; }
+  .detail-right footer .form-save-actions > button { min-height: 48px; }
+  .schedule-form-actions > button:first-child { background: white; color: #111; border-color: #d0d0cb; }
+  /* More specific than the form shorthand rules that otherwise cause focus zoom. */
+  .transaction-detail-screen .detail-card input:not(.detail-amount),
+  .transaction-detail-screen .detail-card select,
+  .app-shell .MuiInputBase-root .MuiSelect-select,
+  .app-shell .MuiInputBase-root input { font-size: 16px; }
+  .app-shell input[type=date] { min-height: 46px; width: 100%; appearance: none; -webkit-appearance: none; }
+  .app-shell input[type=date]::-webkit-date-and-time-value { text-align: left; }
+  .app-shell .MuiInputBase-root { min-width: 0; max-width: 100%; }
+  .accounts-heading button, .accounts-add-actions button,
+  .account-add-mode button, .settings-tabs button, .ledger-type-tabs button,
+  .ledger-pills button, .detail-chips button, .quick-amounts button,
+  .transaction-tabs button, .transaction-payment-modes .MuiToggleButtonGroup-root .MuiToggleButton-root,
+  .schedule-filters button, .schedule-item-actions button { min-height: 44px; }
+}
+
+@media (min-width: 761px) and (max-width: 1023px) {
+  .dashboard-page .dashboard-kpis { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .dashboard-columns, .analytics-updated .analytics-columns { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .accounts-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .accounts-design .account-card-top { grid-template-columns: 44px minmax(0, 1fr); }
+  .accounts-design .account-card-balance { grid-column: 2; justify-items: start; }
+  .ledger-top, .ledger-tools { flex-wrap: wrap; }
+  .ledger-search-box { flex: 1; }
+  .ledger-table-head, .ledger-entry { gap: 12px; padding-inline: 16px; }
+  .schedule-item { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .schedule-item > .MuiSwitch-root { grid-column: 3; grid-row: 1; }
+  .schedule-item-side { grid-column: 2; grid-row: 2; justify-items: start; }
+  .schedule-item-actions { grid-column: 3; grid-row: 2; }
+}
+
+@media (max-width: 760px) {
+  .auth-panel { padding: 32px 24px; border-radius: 24px; }
+  .mobile-brand-name { font-size: 16px; }
+  .app-header .mobile-brand { gap: 6px; }
+  .app-header .mobile-brand img { width: 28px; }
+  .app-shell.view-home .app-header { display: none; }
+  .dashboard-page .dashboard-dark {
+    margin: 0 calc(-1 * var(--page-gutter));
+    padding: 24px var(--page-gutter);
+    border-radius: 0 0 28px 28px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+  }
+  .dashboard-dark .dashboard-dark-top { grid-column: 1 / -1; grid-row: 1; }
+  .dashboard-dark-top span { font-size: 24px; }
+  .dashboard-dark-top .mobile-privacy { display: grid; place-items: center; width: 44px; height: 44px; }
+  .dashboard-dark > strong { grid-column: 1; grid-row: 2; font-size: clamp(16px, 4.8vw, 22px); overflow-wrap: anywhere; }
+  .dashboard-dark > button { grid-column: 2; grid-row: 2; min-height: 48px; padding: 12px 20px; }
+  .dashboard-mobile-period { gap: 12px; padding-block: 20px 16px; }
+  .dashboard-mobile-period button { flex-shrink: 0; width: 44px; height: 44px; }
+  .dashboard-page .dashboard-kpis, .dashboard-page .dashboard-columns { display: none; }
+  .dashboard-day-ledger > h2 { margin: 24px 0 16px; font-size: 22px; }
+  .dashboard-day-ledger .dashboard-view-all { min-height: 44px; }
+  .quick-log-strip .quick-log-items { gap: 8px; }
+  .quick-log-items button { min-height: 88px; border-radius: 20px; }
+  .dashboard-day-ledger header { align-items: baseline; flex-wrap: wrap; line-height: 1.5; }
+  .dashboard-day-ledger .dashboard-row { gap: 10px; grid-template-columns: 36px minmax(0, 1fr) minmax(0, auto); padding: 14px 12px; }
+  .dashboard-row img { width: 36px; height: 36px; }
+  .dashboard-row b { max-width: 124px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .dashboard-row small { line-height: 1.6; }
+  .ledger-mobile-summary { flex-wrap: wrap; line-height: 1.6; }
+  .ledger-mobile-list section > button { grid-template-columns: 36px minmax(0, 1fr) minmax(0, auto); }
+  .ledger-mobile-list img { width: 36px; height: 36px; }
+  .ledger-mobile-list b { max-width: 120px; white-space: normal; overflow-wrap: anywhere; }
+  .accounts-design .accounts-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .accounts-design .accounts-summary article { padding: 16px 12px; border-radius: 18px; }
+  .accounts-design .accounts-summary strong { font-size: clamp(18px, 5vw, 24px); overflow-wrap: anywhere; }
+  .accounts-heading > div:last-child { flex-wrap: wrap; gap: 8px; }
+  .accounts-add { padding: 16px; }
+  .accounts-add-fields { grid-template-columns: minmax(0, 1fr); }
+  .account-detail { width: 100%; }
+  .account-detail-header h1 { overflow-wrap: anywhere; }
+  .accounts-design .account-card-top { grid-template-columns: 40px minmax(0, 1fr); }
+  .accounts-design .account-card-balance { grid-column: 2; justify-items: start; }
+  .accounts-design .account-card-top strong { overflow-wrap: anywhere; white-space: normal; }
+  .settings-page > .settings-tabs { border-radius: 16px; gap: 4px; padding: 4px; }
+  .settings-page > .settings-tabs button { flex: 1 0 auto; padding-inline: 12px; }
+  .settings-list > div { flex-wrap: wrap; gap: 12px; }
+  .settings-list section { flex: 1 1 160px; }
+  .settings-list > div > span:not(.MuiSwitch-root) { white-space: normal; }
+  .settings-list .settings-tabs { max-width: 100%; flex-wrap: wrap; }
+  .settings-reset-panel > div { flex-wrap: wrap; }
+  .transaction-detail-screen .detail-header { flex-wrap: wrap; gap: 8px; padding: 12px var(--page-gutter); }
+  .detail-header > div { min-width: 0; }
+  .detail-header h1 { font-size: 18px; line-height: 1.4; }
+  .detail-header .detail-space { margin-left: auto; }
+  .transaction-detail-screen .detail-card,
+  .transaction-detail-screen.adding-transaction .detail-card {
+    width: calc(100% - 2 * var(--page-gutter));
+    margin: 20px auto 0;
+    padding: 16px;
+    border-radius: 24px;
+    background: white;
+    gap: 20px;
+  }
+  .transaction-detail-screen.adding-transaction .detail-card { padding: 0; background: transparent; }
+  .adding-transaction .detail-metadata-pair { order: 8; }
+  .adding-transaction .detail-space-field { order: 9; }
+  .adding-transaction .transaction-event-allocation { order: 10; margin: 0; }
+  .adding-transaction .detail-form-error { order: 11; }
+  .adding-transaction .detail-right footer { order: 12; }
+  .detail-metadata-pair { grid-template-columns: minmax(0, 1fr); }
+  .adding-transaction .detail-cat-heading { flex-wrap: wrap; gap: 8px; }
+  .adding-transaction .detail-cat-heading span { max-width: 100%; overflow-wrap: anywhere; }
+  .app-shell .transaction-detail-screen .amount-calculator .amount-calculator-input input { font-size: 32px; }
+  .detail-right footer .form-save-actions { width: 100%; margin-left: 0; }
+  .detail-right footer .form-save-actions > .primary-button { flex: 1; width: auto; }
+  .schedule-editor .schedule-task-header { flex-wrap: wrap; padding: 12px var(--page-gutter); }
+  .schedule-task-header h1 { white-space: normal; font-size: 20px; }
+  .schedule-editor > form { margin: 20px var(--page-gutter) 0; padding: 20px; }
+  .schedule-editor .schedule-form-actions { flex-wrap: wrap; }
+  .schedule-editor .schedule-form-actions > button { flex: 1; min-height: 48px; }
+}
+
+@media (max-width: 359px) {
+  .mobile-brand-name { font-size: 14px; }
+  .app-header { gap: 6px; }
+  .adding-transaction .detail-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .analytics-updated .analytics-primary-filters,
+  .analytics-updated .analytics-filter-grid { grid-template-columns: minmax(0, 1fr); }
+  .analytics-primary-filters .analytics-filter-actions { grid-column: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+  .spinning { animation: none; }
 }

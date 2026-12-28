@@ -29,6 +29,8 @@ export type Transaction = {
   eventAmount?: number;
   note: string;
   date: string;
+  /** Server creation time in milliseconds, independent of the selected transaction date. */
+  createdAt?: number;
   scope: "personal" | "family";
   version?: number;
   scheduleId?: string;

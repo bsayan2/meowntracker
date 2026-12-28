@@ -2,6 +2,23 @@ import { describe, expect, it } from "vitest";
 import { initialNavigation, navigationReducer, type View } from "./navigation";
 
 describe("caller navigation", () => {
+  it("treats main tabs as peers and reserves history for contextual screens", () => {
+    let state = navigationReducer(initialNavigation, { type: "tab", view: "accounts" });
+    state = navigationReducer(state, { type: "tab", view: "analytics" });
+    state = navigationReducer(state, { type: "tab", view: "transactions" });
+    expect(state).toEqual({ view: "transactions", history: [] });
+    const settings = navigationReducer(state, { type: "open", view: "settings" });
+    expect(navigationReducer(settings, { type: "back" })).toEqual(state);
+    expect(navigationReducer(settings, { type: "tab", view: "scheduled" })).toEqual({ view: "scheduled", history: [] });
+    expect(navigationReducer(state, { type: "tab", view: "transactions" })).toBe(state);
+  });
+  it("returns from Settings to a transaction draft and then to its originating tab", () => {
+    const root = navigationReducer(initialNavigation, { type: "tab", view: "transactions" });
+    const draft = navigationReducer(root, { type: "open", view: "transaction-add" });
+    const settings = navigationReducer(draft, { type: "open", view: "settings" });
+    expect(navigationReducer(settings, { type: "back" })).toEqual(draft);
+    expect(navigationReducer(draft, { type: "back" })).toEqual(root);
+  });
   it.each<View>(["home", "accounts", "transactions", "analytics", "scheduled", "settings"])("returns transaction close/save to its caller: %s", caller => {
     const origin = navigationReducer(initialNavigation, { type: "open", view: caller });
     const form = navigationReducer(origin, { type: "open", view: "transaction-add" });

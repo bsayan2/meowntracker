@@ -5,6 +5,7 @@ import { balanceAdjustment, validateTransaction, withBalances } from "../finance
 import { normalizeEventAllocation, validateEventSelection } from "../finance/events";
 import type { SpendingEvent } from "../models/event";
 import type { Account, FinanceState, Transaction } from "../models/finance";
+import { compareTransactions } from "../finance/transactionOrder";
 
 const clean = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -22,7 +23,10 @@ export function subscribeLedger(uid: string, onChange: (state: FinanceState) => 
   }, onError);
   const stopTransactions = onSnapshot(transactionsPath(uid), { includeMetadataChanges: true }, snapshot => {
     if (snapshot.metadata.fromCache) return;
-    transactions = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as Transaction);
+    transactions = snapshot.docs.map(item => {
+      const data = item.data();
+      return { ...data, id: item.id, createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : data.createdAt } as Transaction;
+    }).sort(compareTransactions);
     publish();
   }, onError);
   return () => { stopAccounts(); stopTransactions(); };
@@ -73,7 +77,7 @@ export async function addCloudTransaction(uid: string, draft: Omit<Transaction, 
       const delta = (account.id === input.destinationAccountId ? input.amountMinor : 0) - (account.id === input.sourceAccountId ? input.amountMinor : 0);
       tx.update(userAccount(uid, account.id), { currentBalanceMinor: account.currentBalanceMinor + delta, version: (account.version ?? 1) + 1 });
     }
-    tx.set(newUserTransaction(uid), { ...clean(input), version: 1 });
+    tx.set(newUserTransaction(uid), { ...clean(input), createdAt: serverTimestamp(), version: 1 });
   });
 }
 
@@ -99,7 +103,11 @@ export async function updateCloudTransaction(uid: string, old: Transaction, chan
       const newDelta = (next.destinationAccountId === account.id ? next.amountMinor : 0) - (next.sourceAccountId === account.id ? next.amountMinor : 0);
       tx.update(userAccount(uid, account.id), { currentBalanceMinor: account.data.currentBalanceMinor - oldDelta + newDelta, version: (account.data.version ?? 1) + 1 });
     }
-    tx.set(ref, { ...clean(next), version: (old.version ?? 1) + 1 });
+    // Keep the original Firestore Timestamp intact instead of JSON-serializing it,
+    // and ignore creation-time changes supplied by an editor or backup.
+    const { createdAt: _createdAt, ...stored } = next;
+    void _createdAt;
+    tx.set(ref, { ...clean(stored), ...(oldData.createdAt !== undefined ? { createdAt: oldData.createdAt } : {}), version: (old.version ?? 1) + 1 });
   });
 }
 
@@ -129,7 +137,7 @@ export async function setCloudAccountBalance(uid: string, account: Account, targ
     const adjustment = balanceAdjustment(account.id, current, target, new Date().toISOString());
     if (!adjustment) return;
     tx.update(ref, { currentBalanceMinor: target, version: (snapshot.data().version ?? 1) + 1 });
-    tx.set(newUserTransaction(uid), { ...adjustment, version: 1 });
+    tx.set(newUserTransaction(uid), { ...adjustment, createdAt: serverTimestamp(), version: 1 });
   });
 }
 

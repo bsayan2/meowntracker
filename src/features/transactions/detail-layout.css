@@ -1,7 +1,7 @@
-﻿.app-shell:has(.transaction-detail-screen) { display:block; padding:0; background:#f5f5f3; min-height:100vh }
-.app-shell:has(.transaction-detail-screen) > .sidebar,
-.app-shell:has(.transaction-detail-screen) .app-header { display:none }
-.app-shell:has(.transaction-detail-screen) .app-content { max-width:none; padding:0; overflow:visible }
+﻿.app-shell:has(.app-view:not([hidden]) .transaction-detail-screen) { display:block; padding:0; background:#f5f5f3; min-height:100vh }
+.app-shell:has(.app-view:not([hidden]) .transaction-detail-screen) > .sidebar,
+.app-shell:has(.app-view:not([hidden]) .transaction-detail-screen) .app-header { display:none }
+.app-shell:has(.app-view:not([hidden]) .transaction-detail-screen) .app-content { max-width:none; padding:0; overflow:visible }
 .transaction-detail-screen { max-width:896px; margin:auto; padding:24px 32px 32px }
 .detail-header,.detail-header > div { display:flex; align-items:center; gap:16px }
 .detail-header { justify-content:space-between; margin-bottom:24px }

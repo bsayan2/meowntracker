@@ -46,6 +46,10 @@ For local event persistence and UID-isolation checks, use Node 26, the Firebase 
 
 For desktop and mobile browser checks, install the test browser with `npx playwright install chromium`, then run `npm run test:events-ui`. This uses the same isolated emulator and a test-only sign-in fixture; it never signs in to Google or writes production data. It exercises actual app adapters for event creation, partial/full allocation, closed history, balance reversal, backup, reset, and sync to a second browser. Screenshots are written under the ignored `.local/event-ui-checks` directory. An installed browser channel can be selected with `PLAYWRIGHT_CHANNEL` (for example, `msedge`).
 
+`npm run test:transaction-order-ui` checks same-day entry order across Home, Activity, Analytics, reloads, and a second browser using the same emulator. New transactions, balance adjustments, and scheduled entries record a server creation timestamp. Entries sort by transaction day, then newest creation time; editing preserves that time. Older entries without a creation timestamp retain a deterministic fallback order, since their original entry sequence was not recorded.
+
+`npm run test:mobile-navigation-ui` checks shared header controls, main tabs, filter and scroll restoration, nested Settings, transaction create/edit, and Home-to-Analytics return paths against the isolated emulator. Set `PLAYWRIGHT_EXECUTABLE_PATH` to an installed browser executable (for example Brave) and `HEADFUL=1` to see the browser while it runs. These checks never sign in to Google or use production ledger data.
+
 ## Update an installation
 
 For a prebuilt installation, extract the new package and copy your existing `firebase-config.json` into its `dist` directory. For a source installation, update the checkout, retain your ignored `public/firebase-config.json`, and run `npm ci` and `npm run check`. Review changed rules and deploy them before Hosting. Use the same `--project` value for both deployments.
