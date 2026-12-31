@@ -24,3 +24,10 @@ export function dueScheduleQuery(uid: string, cutoff: string, cursor?: QueryDocu
   const base = [where("active", "==", true), where("nextDueDate", "<=", cutoff), orderBy("nextDueDate"), limit(25)];
   return query(userScheduleCollection(uid), ...base, ...(cursor ? [startAfter(cursor)] : []));
 }
+export const accessCollection = collection(db, "access");
+export const accessRecord = (uid: string) => doc(accessCollection, uid);
+export const invitations = collection(db, "invitations");
+export const invitation = (email: string) => doc(invitations, email);
+export const configuration = doc(db, "system", "configuration");
+
+export const superAdminSlot = (slot: string) => doc(db, "superAdminSlots", slot);

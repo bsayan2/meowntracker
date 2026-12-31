@@ -1,9 +1,11 @@
+import { seedAccess } from "./access-fixture.mjs";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { chromium, expect } from "@playwright/test";
 
 if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8085") throw new Error("Run this check against the isolated Firestore Emulator only.");
 const uid = "transaction-order-owner";
+await seedAccess(uid);
 const server = await createServer({
   devtools: false,
   server: { host: "127.0.0.1", port: 5195, strictPort: true },
@@ -24,7 +26,7 @@ const server = await createServer({
         import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
         export const app = initializeApp({projectId:'demo-meowntracker-rules',apiKey:'emulator-only',appId:'emulator-only'});
         export const db = getFirestore(app);
-        connectFirestoreEmulator(db,'127.0.0.1',8085,{mockUserToken:{sub:'${uid}',user_id:'${uid}'}});
+        connectFirestoreEmulator(db,'127.0.0.1',8085,{mockUserToken:{email:'${uid}@example.test',email_verified:true,firebase:{sign_in_provider:'google.com'},sub:'${uid}',user_id:'${uid}'}});
         export const auth = null;
       `;
       if (path.endsWith("/src/shared/firebase/auth.ts")) return `

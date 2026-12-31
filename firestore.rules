@@ -2,8 +2,141 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
+    function verified() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function role() {
+      return get(/databases/$(database)/documents/access/$(request.auth.uid)).data.role;
+    }
+
+    function config() {
+      return get(/databases/$(database)/documents/system/configuration).data;
+    }
+
+    function installed() {
+      return config().setupCompleted == true
+        && config().accessMode in ['private', 'personal', 'public'];
+    }
+
+    function sharedApp() {
+      return installed() && config().accessMode != 'personal';
+    }
+
+    function ownerUid() {
+      return get(/databases/$(database)/documents/system/owner).data.uid;
+    }
+
+    function isPrimary() {
+      return verified() && request.auth.uid == ownerUid() && role() == 'super';
+    }
+
+    function isSuper() {
+      return isPrimary() || (verified() && sharedApp() && role() == 'delegate');
+    }
+
+    function manager() {
+      return installed() && (isSuper() || (verified() && sharedApp() && role() == 'admin'));
+    }
+
+    function canWrite() {
+      return verified() && installed() && (isPrimary()
+        || (sharedApp() && role() in ['admin', 'write', 'delegate'])
+        || (config().accessMode == 'public' && role() == 'public'));
+    }
+
+    function canRead() {
+      return canWrite() || (verified() && sharedApp() && role() == 'read');
+    }
+
+    match /system/configuration {
+      allow get: if verified();
+      allow update: if installed() && isSuper()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'accessMode', 'allowAccessRequests', 'allowInvitations', 'defaultRole'])
+        && request.resource.data.accessMode in ['personal', 'private', 'public']
+        && (request.resource.data.accessMode != 'personal' || isPrimary())
+        && request.resource.data.allowAccessRequests is bool
+        && request.resource.data.allowInvitations is bool
+        && request.resource.data.defaultRole in ['read','write'];
+    }
+
+    function selfRole(value) {
+      return (config().accessMode == 'public' && value == 'public')
+        || (config().accessMode == 'private' && config().allowAccessRequests == true && value == 'pending');
+    }
+
+    function assignable(value) {
+      return value in ['read', 'write'] || (value == 'admin' && isSuper());
+    }
+
+    function acceptsInvite(email, value) {
+      let path = /databases/$(database)/documents/invitations/$(email);
+      return value in ['read', 'write', 'admin']
+        && get(path).data.role == value && !existsAfter(path);
+    }
+
+    // A delegated grant and one of three unique slots must change together.
+    function validGrant(uid) {
+      let next = request.resource.data;
+      return isPrimary() && next.role == 'delegate'
+        && resource.data.role in ['read', 'write', 'admin', 'pending', 'public']
+        && next.slot in ['1','2','3']
+        && getAfter(/databases/$(database)/documents/superAdminSlots/$(next.slot)).data.uid == uid;
+    }
+
+    function validRemoval() {
+      return resource.data.role != 'delegate'
+        || (isPrimary() && !existsAfter(/databases/$(database)/documents/superAdminSlots/$(resource.data.slot)));
+    }
+
+    match /superAdminSlots/{slot} {
+      allow create: if isPrimary() && installed() && slot in ['1','2','3']
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid != ownerUid()
+        && getAfter(/databases/$(database)/documents/access/$(request.resource.data.uid)).data.role == 'delegate'
+        && getAfter(/databases/$(database)/documents/access/$(request.resource.data.uid)).data.slot == slot;
+      allow delete: if isPrimary() && installed()
+        && getAfter(/databases/$(database)/documents/access/$(resource.data.uid)).data.role != 'delegate';
+    }
+
+    match /access/{uid} {
+      allow get: if verified() && (request.auth.uid == uid || manager());
+      allow list: if manager();
+      allow create: if verified() && sharedApp() && uid != ownerUid() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'role', 'updatedAt'])
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.updatedAt == request.time
+        && (selfRole(request.resource.data.role)
+          || (config().allowInvitations == true && acceptsInvite(request.resource.data.email, request.resource.data.role)));
+      allow update: if verified() && sharedApp() && uid != ownerUid() && request.auth.uid == uid
+        && resource.data.role in ['pending','public']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role','updatedAt'])
+        && request.resource.data.updatedAt == request.time && selfRole(request.resource.data.role);
+      allow update: if manager() && uid != request.auth.uid && uid != ownerUid()
+        && resource.data.role != 'super'
+        && (resource.data.role != 'admin' || isSuper())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt', 'changedBy', 'slot'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.changedBy == request.auth.uid
+        && (validGrant(uid) || (validRemoval() && !('slot' in request.resource.data)
+          && (assignable(request.resource.data.role) || request.resource.data.role in ['blocked', 'rejected'])));
+    }
+
+    match /invitations/{email} {
+      allow get: if verified() && (email == request.auth.token.email.lower() || manager());
+      allow list: if manager();
+      allow create: if manager() && sharedApp() && config().allowInvitations && assignable(request.resource.data.role)
+        && request.resource.data.keys().hasOnly(['role', 'updatedAt', 'changedBy'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.changedBy == request.auth.uid;
+      allow delete: if verified() && (
+        (email == request.auth.token.email.lower()
+          && !exists(/databases/$(database)/documents/access/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/access/$(request.auth.uid)).data.role == resource.data.role)
+        || (manager() && assignable(resource.data.role)));
     }
 
     function validEvent(data) {
@@ -30,7 +163,7 @@ service cloud.firestore {
     }
 
     function isMember(workspaceId) {
-      return signedIn() && exists(
+      return canWrite() && exists(
         /databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)
       );
     }
@@ -51,48 +184,54 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read, write: if signedIn() && request.auth.uid == userId;
+      allow read: if canRead() && request.auth.uid == userId;
+      allow write: if canWrite() && request.auth.uid == userId;
 
       match /accounts/{accountId} {
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read: if canRead() && request.auth.uid == userId;
+        allow write: if canWrite() && request.auth.uid == userId;
       }
 
       match /transactions/{transactionId} {
-        allow read, delete: if signedIn() && request.auth.uid == userId;
-        allow create: if signedIn() && request.auth.uid == userId
+        allow read: if canRead() && request.auth.uid == userId;
+        allow delete: if canWrite() && request.auth.uid == userId;
+        allow create: if canWrite() && request.auth.uid == userId
           && validEventAllocation(userId, '');
-        allow update: if signedIn() && request.auth.uid == userId
+        allow update: if canWrite() && request.auth.uid == userId
           && validEventAllocation(userId, resource.data.get('eventId', ''));
       }
 
       match /events/{eventId} {
-        allow read, delete: if signedIn() && request.auth.uid == userId;
-        allow create: if signedIn() && request.auth.uid == userId
+        allow read: if canRead() && request.auth.uid == userId;
+        allow delete: if canWrite() && request.auth.uid == userId;
+        allow create: if canWrite() && request.auth.uid == userId
           && validEvent(request.resource.data) && request.resource.data.status == 'open';
-        allow update: if signedIn() && request.auth.uid == userId
+        allow update: if canWrite() && request.auth.uid == userId
           && validEvent(request.resource.data)
           && request.resource.data.createdAt == resource.data.createdAt;
       }
 
       match /schedules/{scheduleId} {
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read: if canRead() && request.auth.uid == userId;
+        allow write: if canWrite() && request.auth.uid == userId;
       }
 
       match /data/{documentId} {
-        allow read, write: if signedIn() && request.auth.uid == userId;
+        allow read: if canRead() && request.auth.uid == userId;
+        allow write: if canWrite() && request.auth.uid == userId;
       }
 
     }
 
     match /workspaces/{workspaceId} {
-      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow create: if canWrite() && request.resource.data.ownerUid == request.auth.uid;
       allow read: if isMember(workspaceId);
       allow update, delete: if isOwner(workspaceId);
 
       match /members/{memberId} {
         allow read: if isMember(workspaceId);
         // The owner must be able to create the first membership document.
-        allow create: if signedIn()
+        allow create: if canWrite()
           && memberId == request.auth.uid
           && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid == request.auth.uid;
         allow update, delete: if isOwner(workspaceId);

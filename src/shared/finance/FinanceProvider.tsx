@@ -28,7 +28,7 @@ const initialState: FinanceState = {
 
 const FinanceContext = createContext<Store | null>(null);
 
-export function FinanceProvider({ children, uid }: { children: ReactNode; uid: string }) {
+export function FinanceProvider({ children, uid, readOnly = false }: { children: ReactNode; uid: string; readOnly?: boolean }) {
   const [state, setState] = useState<FinanceState>(initialState);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -40,10 +40,10 @@ export function FinanceProvider({ children, uid }: { children: ReactNode; uid: s
       if (!active) return;
       setState(next);
       setReady(true);
-      if (next.accounts.length === 0) void ensureCashWallet(uid).catch(cause => { if (active) { setError(`Account setup failed: ${cause.message}`); setReady(false); } });
+      if (!readOnly && next.accounts.length === 0) void ensureCashWallet(uid).catch(cause => { if (active) { setError(`Account setup failed: ${cause.message}`); setReady(false); } });
     }, cause => { if (active) { setError(`Ledger sync failed: ${cause.message}`); setReady(false); } });
     return () => { active = false; unsubscribe(); };
-  }, [uid]);
+  }, [uid, readOnly]);
 
   const store = useMemo<Store>(() => ({
     ...state,

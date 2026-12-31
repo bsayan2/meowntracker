@@ -1,3 +1,6 @@
+import { AccessGate, type Writer } from "../features/access/AccessGate";
+import { Administration } from "../features/access/Administration";
+import type { User } from "firebase/auth";
 import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { ArrowLeft, BarChart3, Calendar, Home, Landmark, Plus, ReceiptText, Settings as Gear } from "lucide-react";
 import { AppHeader } from "./AppHeader";
@@ -52,14 +55,18 @@ function AnalyticsRoute({ prefs, destination, onBack, active }: { prefs: Compone
 }
 
 function App() {
-  const app = useAppController();
+  return <AccessGate>{(identity, role) => <Workspace key={identity.uid} identity={identity} role={role}/>}</AccessGate>;
+}
+
+function Workspace({identity,role}: {identity: User; role: Writer}) {
+  const app = useAppController(identity);
   const scrollPositions = useRef<Partial<Record<View, number>>>({});
   const scrollUser = useRef<string | undefined>(undefined);
   const [historyKey, setHistoryKey] = useState(0);
   const [analyticsEntry, setAnalyticsEntry] = useState<{ key: number; destination?: AnalyticsDestination }>({ key: 0 });
-  const { user, workspaceId, loading, error, view, setView, selectTab, navigation, goBack, previousView, prefs, prefsReady, savePrefs,
+  const { user, workspaceId, error, view, setView, selectTab, navigation, goBack, previousView, prefs, prefsReady, savePrefs,
     schedules, syncStatus, syncing, lastSyncedAt, syncError, syncNow, space, setSpace, initialCategory, initialType,
-    quickAdd, startTransfer, signIn } = app;
+    quickAdd, startTransfer } = app;
 
   useLayoutEffect(() => {
     if (scrollUser.current !== user?.uid) { scrollPositions.current = {}; scrollUser.current = user?.uid; }
@@ -83,14 +90,6 @@ function App() {
     setView("analytics");
   }
 
-  if (loading) return <main className="auth-shell"><section className="auth-panel"><p>Checking authentication…</p></section></main>;
-  if (!user) return <main className="auth-shell"><section className="auth-panel">
-    <img className="auth-logo" src="/assets/meowntracker-icon.svg" alt="MeownTracker" />
-    <span className="eyebrow">MEOWNTRACKER</span><h1>Money, made clearer.</h1>
-    <p className="muted">A personal and household finance tracker for the things that matter.</p>
-    <button className="google-button" onClick={() => void signIn()}>Continue with Google</button>
-    {error && <p className="error">{error}</p>}
-  </section></main>;
   if (!workspaceId) return <main className="auth-shell"><section className="auth-panel"><p className="error">{error || "Preparing your workspace…"}</p></section></main>;
   if (!prefsReady) return <main className="auth-shell"><section className="auth-panel"><p>{error || "Loading preferences…"}</p></section></main>;
   const activeUser = user;
@@ -103,14 +102,14 @@ function App() {
         onPrivacy={() => savePrefs({ ...prefs, privacy: !prefs.privacy })} onAdd={addTransaction}
         onHistory={() => { setHistoryKey(k=>k+1); openTab("transactions"); }} onSettings={() => setView("settings")}
         onScheduled={() => openTab("scheduled")} onAnalytics={openAnalytics} />;
-      case "transactions": return <TransactionsScreen key={historyKey} prefs={prefs} space={space} onSpace={setSpace}
-        onAdd={() => addTransaction()} onBack={goBack} />;
+      case "transactions": return <TransactionsScreen key={historyKey} prefs={prefs}
+        onAdd={() => addTransaction()} />;
       case "transaction-add": return <TransactionScreen initialType={initialType} prefs={prefs}
         initialCategory={initialCategory} initialSpace={prefs.defaultSpace} onDone={goBack} />;
       case "accounts": return <AccountsScreen onTransfer={transfer} />;
       case "analytics": return <AnalyticsRoute key={`${user?.uid}-${analyticsEntry.key}`} prefs={prefs} destination={analyticsEntry.destination} onBack={goBack} active={view === "analytics"} />;
-      case "settings": return <Settings prefs={prefs} save={savePrefs} userId={activeUser.uid}
-        workspaceId={activeWorkspaceId} schedules={schedules} />;
+      case "settings": return <>{role !== "write" && <Administration uid={user.uid} role={role}/>}<Settings prefs={prefs} save={savePrefs} userId={activeUser.uid}
+        workspaceId={activeWorkspaceId} schedules={schedules} /></>;
       case "scheduled": return <ScheduledScreen uid={activeUser.uid} items={schedules} prefs={prefs} onSync={syncNow} />;
     }
   }

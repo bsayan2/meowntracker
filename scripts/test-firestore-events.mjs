@@ -1,3 +1,4 @@
+import { seedAccess } from "./access-fixture.mjs";
 import assert from "node:assert/strict";
 import { initializeApp, deleteApp } from "firebase/app";
 import { collection, connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getDocs, getFirestore, setDoc, setLogLevel, terminate, updateDoc } from "firebase/firestore";
@@ -13,7 +14,7 @@ setLogLevel("silent");
 function client(uid, label = uid || "anonymous") {
   const app = initializeApp({ projectId, apiKey: "emulator-only", appId: "emulator-only" }, label);
   const db = getFirestore(app);
-  connectFirestoreEmulator(db, host, Number(port), uid ? { mockUserToken: { sub: uid, user_id: uid } } : undefined);
+  connectFirestoreEmulator(db, host, Number(port), uid ? { mockUserToken: { sub: uid, user_id: uid, email:uid+"@example.test",email_verified:true,firebase:{sign_in_provider:"google.com"} } } : undefined);
   clients.push({ app, db });
   return db;
 }
@@ -21,6 +22,8 @@ async function denied(action) {
   await assert.rejects(action, error => error.code === "permission-denied");
   checks++;
 }
+await seedAccess("event-owner");
+await seedAccess("other-user");
 const owner = client("event-owner"), sameUser = client("event-owner", "second-device"), other = client("other-user"), anonymous = client();
 const eventPath = "users/event-owner/events/trip";
 const transactionPath = "users/event-owner/transactions/";

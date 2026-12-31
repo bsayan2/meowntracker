@@ -6,6 +6,7 @@ MeownTracker follows a feature-first structure, adapted from the [Bulletproof Re
 src/
   app/                 App shell, navigation, authentication and sync orchestration
   features/
+    access/            Google identity gate, installation policy, administration and read-only view
     accounts/          Account screens and defaults
     analytics/         Analytics screen
     home/              Home screen and its styles
@@ -21,6 +22,8 @@ src/
   main.tsx             Entry point
 ```
 
+The installer in scripts/setup.mjs initializes ownership outside the web client. scripts/preview.mjs serves the built files on loopback for first login. The access gate owns authentication and can render a read-only transaction view. Firestore rules enforce authorization independently.
+
 The app layer composes features. For example, `HomeScreen` reports the selected transaction to `app/App.tsx`, which opens `TransactionDetailScreen`. Home does not import the transactions feature directly.
 
 Firestore document paths and query constraints live in `shared/firebase/queries.ts`. The schedule feature uses those queries through `features/schedules/api.ts` and `scheduleProcessor.ts`. `recurrence.ts` contains date rules. `useScheduleController.ts` connects schedule actions to the screen.
@@ -31,7 +34,7 @@ Transactions optionally store `eventId` and `eventAmount`. Despite its shorter n
 
 JSON backups include event definitions and transaction allocations. CSV exports include event ID, name, and allocated rupees. Reset clears events alongside the ledger, schedules, and preferences.
 
-Import direction is `shared → features → app`: shared code never imports a feature or the app, and features do not import each other. Import files directly; avoid barrel files and empty template folders. Add a feature subfolder only when its files warrant one.
+Import direction is `shared → features → app`: shared code never imports a feature or the app, and cross-feature composition normally lives in the app layer. Import files directly; avoid barrel files and empty template folders. Add a feature subfolder only when its files warrant one.
 
 ## Analytics
 

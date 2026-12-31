@@ -1,0 +1,28 @@
+.access-panel p,.access-detail,.access-admin strong {overflow-wrap:anywhere}
+.access-out {background:none;border:0;display:block;margin:14px auto 0;padding:10px;text-decoration:underline}
+.access-admin,.access-reader article,.access-detail {border:1px solid #deded9;border-radius:20px;background:white;margin:16px 0;padding:16px}
+.access-reader {max-width:1080px;margin:auto;padding:20px}
+.access-reader header,.access-reader article,.access-heading,.access-admin article,.access-admin form,.access-actions,.access-tabs {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.access-reader header,.access-reader article,.access-admin article {justify-content:space-between}
+.access-admin button,.access-admin select,.access-admin input,.access-reader header button {min-height:42px;padding:8px 13px;font:600 14px Fredoka,sans-serif;background:#f5f5f3;color:#161616;border:1px solid #deded9;border-radius:24px;max-width:100%}
+.access-admin .access-heading {width:100%;padding:0;border:0;background:white;text-align:left;font-size:17px}
+.access-heading span {margin-left:auto;background:#fde047;border-radius:20px;font-size:12px;padding:6px 10px}
+.access-admin .access-primary,.access-tabs button[aria-pressed=true] {background:#161616;color:white}
+.access-tabs {margin:16px 0;gap:4px}
+.access-tabs button {flex:1;padding:8px}
+.access-admin article {padding:14px 0;border-top:1px solid #deded9;margin-top:14px}
+.access-admin small {display:block;margin-top:6px;color:#575752}
+.access-admin input {flex:1;min-width:160px;width:100%;font:16px "Varela Round",sans-serif}
+.access-admin form p {width:100%;margin:0 0 6px}
+.access-admin [role=alert] {color:#b82020}
+@media(max-width:600px){
+ .access-admin {padding:12px;margin:12px 0}
+ .access-admin .access-heading {font-size:15px;gap:5px}
+ .access-actions {gap:5px}
+ .access-admin button,.access-admin select {padding:8px;font-size:13px}
+ .access-admin input {flex-basis:100%}
+ .access-admin article>div {min-width:0}
+}
+.access-tabs {flex-wrap:wrap}
+.access-policy label {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.access-admin .access-policy input[type=checkbox] {flex:none;width:21px;min-width:0;min-height:21px;accent-color:#161616}
