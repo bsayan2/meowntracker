@@ -1,3 +1,5 @@
+import { parseISO } from "date-fns";
+import { localDay } from "../../shared/finance/monthEntries";
 import { AppSelect } from "../../shared/ui/AppSelect";
 import ToggleButton from "@mui/material/ToggleButton";
 import { ArrowLeft } from "lucide-react";
@@ -41,7 +43,7 @@ export function TransactionDetailScreen({ transaction, accounts, onBack, prefs, 
   const [category, setCategory] = useState(startingCategory);
   const [subcategory, setSubcategory] = useState(transaction?.subcategory || (startingType === "INCOME" ? prefs.incomeSubs?.[startingCategory]?.[0] : prefs.expenses[startingCategory]?.[0]) || "");
   const [accountId, setAccountId] = useState(transaction ? (transaction.type === "INCOME" ? transaction.destinationAccountId || "" : transaction.sourceAccountId || "") : startingType === "INCOME" ? "" : firstAccount?.id || "");
-  const [date, setDate] = useState(transaction?.date.slice(0, 10) || localDate);
+  const [date, setDate] = useState(transaction ? localDay(parseISO(transaction.date)) : localDate);
   const [scope, setScope] = useState<Space>(transaction?.scope || initialSpace);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");

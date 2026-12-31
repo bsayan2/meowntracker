@@ -10,7 +10,7 @@ import type { Schedule } from "../shared/models/schedule";
 import type { Preferences, Space } from "../shared/models/preferences";
 import type { TxType } from "../shared/models/finance";
 
-import { initialNavigation, navigationReducer, type View } from "./navigation";
+import { initialNavigation, navigationReducer, type MainView, type View } from "./navigation";
 export type { View } from "./navigation";
 
 export function useAppController() {
@@ -22,12 +22,15 @@ export function useAppController() {
   const { view } = navigation;
   const previousView = navigation.history.at(-1) ?? "home";
   const setView = (next: View) => dispatchNavigation({ type: "open", view: next });
+  const selectTab = (next: MainView) => dispatchNavigation({ type: "tab", view: next });
   const goBack = () => dispatchNavigation({ type: "back" });
   const [prefs, setPrefs] = useState(() => loadPrefs("guest"));
   const [prefsReady, setPrefsReady] = useState(false);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [syncStatus, setSyncStatus] = useState("");
   const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [syncError, setSyncError] = useState(false);
   const syncLock = useRef(false);
   const [space, setSpace] = useState<Space>("personal");
   const [initialCategory, setInitialCategory] = useState("");
@@ -94,8 +97,10 @@ export function useAppController() {
     setSyncStatus("Checking due schedules…");
     try {
       const result = await syncDueSchedules(user.uid);
+      setSyncError(result.failures.length > 0);
+      if (!result.failures.length) setLastSyncedAt(new Date());
       setSyncStatus(`${result.processed} scheduled ${result.processed === 1 ? "transaction" : "transactions"} recorded.${result.failures.length ? ` ${result.failures.join(" ")}` : ""}${result.moreDue ? " More schedules need attention." : ""}`);
-    } catch (cause) { setSyncStatus(`Sync failed: ${cause instanceof Error ? cause.message : "Please try again."}`); }
+    } catch (cause) { setSyncError(true); setSyncStatus(`Sync failed: ${cause instanceof Error ? cause.message : "Please try again."}`); }
     finally { syncLock.current = false; setSyncing(false); }
   }
 
@@ -106,8 +111,10 @@ export function useAppController() {
       syncLock.current = true;
       try {
         const result = await syncDueSchedules(user.uid);
+        setSyncError(result.failures.length > 0);
+        if (!result.failures.length) setLastSyncedAt(new Date());
         if (result.processed || result.failures.length) setSyncStatus(`${result.processed} scheduled transactions recorded. ${result.failures.join(" ")}`);
-      } catch (cause) { setSyncStatus(`Schedule sync failed: ${cause instanceof Error ? cause.message : "Please try again."}`); }
+      } catch (cause) { setSyncError(true); setSyncStatus(`Schedule sync failed: ${cause instanceof Error ? cause.message : "Please try again."}`); }
       finally { syncLock.current = false; }
     };
     void run();
@@ -122,7 +129,7 @@ export function useAppController() {
     catch (cause) { setError(cause instanceof Error ? cause.message : "Google sign-in failed."); }
   }
 
-  return { user, workspaceId, loading, error, view, setView, goBack, previousView, prefs, prefsReady, savePrefs,
-    schedules, syncStatus, syncing, syncNow, space, setSpace, initialCategory, initialType,
+  return { user, workspaceId, loading, error, view, setView, selectTab, navigation, goBack, previousView, prefs, prefsReady, savePrefs,
+    schedules, syncStatus, syncing, lastSyncedAt, syncError, syncNow, space, setSpace, initialCategory, initialType,
     quickAdd, startTransfer, signIn };
 }

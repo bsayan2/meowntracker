@@ -1,0 +1,44 @@
+.mobile-app-wordmark, .mobile-header-status, .shared-app-header .mobile-header-settings { display: none; }
+.app-view[hidden] { display: none !important; }
+.account-sheet .MuiDrawer-paper { border-radius: 26px 26px 0 0; max-height: 90dvh; }
+.account-sheet section { padding: 10px 22px calc(22px + env(safe-area-inset-bottom, 0px)); }
+.account-sheet-handle { display: block; width: 36px; height: 4px; border-radius: 999px; margin: 0 auto 10px; background: #d5d9cc; }
+.account-sheet header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.account-sheet h2 { font-size: 23px; }
+.account-sheet header button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #575752; }
+.account-sheet-identity { display: flex; align-items: center; gap: 12px; padding: 12px 0 20px; border-bottom: 1px solid #e2e2de; }
+.account-sheet-identity img, .account-sheet-identity .user-avatar { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; }
+.account-sheet-identity > div { min-width: 0; display: grid; gap: 5px; }
+.account-sheet-identity strong { font-size: 18px; overflow-wrap: anywhere; }
+.account-sheet-identity small { font-size: 12px; color: #575752; overflow-wrap: anywhere; }
+.account-sheet-action { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px 0; border: 0; border-bottom: 1px solid #e2e2de; background: transparent; color: #333; text-align: left; font-size: 14px; }
+.account-sheet-action svg { flex-shrink: 0; color: #687457; }
+.account-sheet-action small { margin-left: auto; color: #687457; font-size: 11px; text-align: right; }
+.account-sheet-action.sign-out, .account-sheet-action.sign-out svg { color: #b91c1c; }
+.analytics-caller-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: #575752; font-size: 13px; }
+@media (max-width: 1023px) {
+  /* Task screens and Home share the same controls, overriding their old hidden headers. */
+  .app-shell .app-content > .shared-app-header { display: flex !important; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; min-height: 80px; margin: 0 calc(-1 * var(--page-gutter)); padding: 12px var(--page-gutter); background: #f5f5f3; color: #111; border-bottom: 1px solid #e2e2de; gap: 6px; }
+  .shared-app-header .header-brand-block { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .mobile-app-wordmark { display: block; font: 600 clamp(18px, 5.5vw, 23px)/1.15 Fredoka, sans-serif; letter-spacing: -.6px; white-space: nowrap; }
+  .mobile-app-wordmark b { color: #c81e1e; font-weight: 600; }
+  .mobile-header-status { display: inline-flex; align-items: center; gap: 4px; color: #687457; font-size: 10px; line-height: 1.3; }
+  .mobile-header-status i { width: 5px; height: 5px; border-radius: 50%; background: #82935f; flex-shrink: 0; }
+  .mobile-header-status.sync-error { color: #b91c1c; }
+  .mobile-header-status.sync-error i { background: #b91c1c; }
+  .shared-app-header .header-brand-block .task-space, .shared-app-header .header-sync-label { display: none; }
+  .shared-app-header .user-actions { gap: 2px; }
+  .app-header.shared-app-header .user-actions > button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; padding: 10px; border: 0; border-radius: 50%; background: transparent; color: #575752; }
+  .app-header.shared-app-header .user-actions > .sync-button { background: #e9eddf; color: #536440; }
+  .shared-app-header .sync-button svg { color: inherit; }
+  .shared-app-header .user-actions > button:hover { background: #e3e8d8; }
+  .shared-app-header .user-menu-trigger > span:not(.user-avatar), .shared-app-header .user-menu-trigger > svg { display: none; }
+  .shared-app-header .user-avatar { background: #fde047; color: #111; }
+  .shared-app-header .user-menu-trigger img, .shared-app-header .user-avatar { width: 30px; height: 30px; border: 0; }
+  .app-shell:has(.app-view:not([hidden]) :is(.transaction-detail-screen, .schedule-editor)) .shared-app-header { margin-inline: 0; }
+  .app-view .analytics-screen { padding-top: 20px; }
+  .analytics-caller-back { position: sticky; top: calc(80px + env(safe-area-inset-top, 0px)); z-index: 5; width: 100%; background: #f5f5f3; }
+  .app-view .analytics-updated #analytics-budget,
+  .app-view .analytics-updated #analytics-breakdown,
+  .app-view .analytics-updated #analytics-transactions { scroll-margin-top: 124px; }
+}

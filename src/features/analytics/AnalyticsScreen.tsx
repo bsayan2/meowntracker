@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, ArrowRight, SlidersHorizontal, Layers, X, Info, TrendingUp, TrendingDown, Wallet, ReceiptText, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { addDays, differenceInCalendarDays, endOfMonth, format } from "date-fns";
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
@@ -12,27 +12,42 @@ import { useSpendingEvents } from "../../shared/finance/useSpendingEvents";
 import type { Transaction } from "../../shared/models/finance";
 import { categoryImages, type Preferences } from "../../shared/models/preferences";
 import { rupees } from "../../shared/formatMoney";
+import { compareTransactions } from "../../shared/finance/transactionOrder";
+import type { AnalyticsDestination } from "./analyticsDestination";
 import { chartBuckets, cycleRange, dateRange, dayKey, eventAmount, groupSpending, inRange, isAdjustment, previousRange, summarize, type RangePreset } from "./analytics";
 
 type Drill = { label: string; match: (t: Transaction) => boolean };
-export function AnalyticsScreen({ prefs, onSelectTransaction }: { prefs: Preferences; onSelectTransaction: (t: Transaction) => void }) {
+export function AnalyticsScreen({ prefs, onSelectTransaction, initialDestination, active = true }: { prefs: Preferences; onSelectTransaction: (t: Transaction) => void; initialDestination?: AnalyticsDestination; active?: boolean }) {
   const { transactions, accounts } = useFinance();
   const { events, ready, error } = useSpendingEvents();
   const [now] = useState(() => new Date());
-  const [preset, setPreset] = useState<RangePreset>("month");
+  const [preset, setPreset] = useState<RangePreset>(initialDestination ? "cycle" : "month");
   const [start, setStart] = useState(dayKey(new Date(now.getFullYear(), now.getMonth(), 1)));
   const [end, setEnd] = useState(dayKey(now));
   const [scope, setScope] = useState("all"), [accountId, setAccountId] = useState(""), [eventId, setEventId] = useState("");
-  const [category, setCategory] = useState(""), [subcategory, setSubcategory] = useState("");
+  const [category, setCategory] = useState(initialDestination?.category || ""), [subcategory, setSubcategory] = useState("");
   const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("weekly");
-  const [drill, setDrill] = useState<Drill | null>(null);
+  const [drill, setDrill] = useState<Drill | null>(() => initialDestination?.section === "transactions" ? {
+    label: initialDestination.category ? `Category breakdown: ${initialDestination.category}` : "Other categories",
+    match: t => t.type === "EXPENSE" && !isAdjustment(t) && !initialDestination.excludedCategories?.includes(t.category || "Other"),
+  } : null);
   const [limit, setLimit] = useState(20);
   const [breakdownBy, setBreakdownBy] = useState("category");
   const [expandedBreakdown, setExpandedBreakdown] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(!!initialDestination?.category);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [chartPage, setChartPage] = useState(0);
   const mobile = useMediaQuery("(max-width:760px)");
+  useEffect(() => {
+    if (!initialDestination) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(`analytics-${initialDestination.section}`);
+      if (initialDestination.section === "budget") target?.querySelector("details")?.setAttribute("open", "");
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ behavior: "instant", block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialDestination]);
   const filterCount = [scope !== "all", !!accountId, !!category, !!subcategory].filter(Boolean).length;
   function resetFilters() { setScope("all"); setAccountId(""); setCategory(""); setSubcategory(""); resetDrill(); }
   function changeReport(value: string) { setEventId(value); setPreset(value ? "all" : "month"); setPeriod(value ? "monthly" : "weekly"); setChartPage(0); resetFilters(); }
@@ -72,7 +87,7 @@ export function AnalyticsScreen({ prefs, onSelectTransaction }: { prefs: Prefere
   const daysLeft = Math.max(0, differenceInCalendarDays(cycle.end, now));
   const projected = Math.round(cycleSpent / elapsed * (elapsed + daysLeft));
   const remaining = budget - cycleSpent;
-  const matching = entries.filter(t => !drill || drill.match(t)).sort((a, b) => b.date.localeCompare(a.date));
+  const matching = entries.filter(t => !drill || drill.match(t)).sort(compareTransactions);
   function resetDrill() { setDrill(null); setLimit(20); }
   function selectDrill(label: string, match: Drill["match"]) { setDrill({ label, match }); setLimit(20); document.getElementById("analytics-transactions")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); }
   const chartPages = Math.max(1, Math.ceil(data.length / 5));
@@ -149,7 +164,7 @@ export function AnalyticsScreen({ prefs, onSelectTransaction }: { prefs: Prefere
           <details><summary>Comparison dates</summary><p>{displayDate(comparison.current.start)} – {displayDate(comparison.current.end)} vs {displayDate(comparison.previous.start)} – {displayDate(comparison.previous.end)}.{previousSpend === 0 ? " No spending recorded in the previous period." : ""}</p></details>
         </div>
       </article>}
-      {!eventId && <article className="analytics-budget">
+      {!eventId && <article className="analytics-budget" id="analytics-budget" tabIndex={-1} aria-label="Budget analysis">
         <details><summary><span><strong>{budget > 0 ? remaining >= 0 ? `${rupees(remaining)} remaining` : `${rupees(-remaining)} over budget` : "Set a monthly spending target"}</strong><small>Current ledger-wide budget · Independent of filters</small>{budget > 0 && <small>Spent {rupees(cycleSpent)} of {rupees(budget)} ({Math.round(cycleSpent / budget * 100)}%)</small>}</span><ChevronDown size={20} aria-hidden="true" /></summary>
           <div className="analytics-budget-details"><div><small>Daily allowance</small><strong>{rupees(Math.max(0, remaining) / (daysLeft + 1))} / day</strong><small>{daysLeft} days after today</small></div><div><small>Projected spending</small><strong>{rupees(projected)}</strong></div><div><small>Budget cycle</small><strong>{format(cycle.start, "d MMM")} – {format(cycle.end, "d MMM")}</strong></div></div>
           {!budget && <p>Set your target in Settings to track pacing.</p>}
@@ -165,17 +180,17 @@ export function AnalyticsScreen({ prefs, onSelectTransaction }: { prefs: Prefere
         </div>
         <div className="analytics-chart-legend">{!allocated && <span className="analytics-legend-income">Income</span>}<span className="analytics-legend-expense">{allocated ? "Allocated spending" : "Expenses"}</span>{!allocated && <span className="analytics-legend-invested">Net investments</span>}</div>
         {entries.length ? <div className="analytics-chart-scroll"><div style={{ width: "100%", minWidth: mobile ? 0 : Math.max(280, data.length * 42), height: mobile ? 180 : 260 }}>
-          <ResponsiveContainer width="100%" height="100%"><BarChart data={visibleData} margin={{ top: 12, right: 6, left: 0, bottom: 0 }}>
+          {active && <ResponsiveContainer width="100%" height="100%"><BarChart data={visibleData} margin={{ top: 12, right: 6, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="#e2e2de" strokeDasharray="3 3" /><XAxis dataKey="label" tick={{ fontSize: mobile ? 9 : 11 }} tickLine={false} axisLine={{ stroke: "#e2e2de" }} tickFormatter={label => String(label).replace(/ \d{2}$/, "")} interval="preserveStartEnd" />
             <YAxis width={mobile ? 42 : 55} tick={{ fontSize: mobile ? 9 : 11 }} axisLine={false} tickLine={false} tickFormatter={v => `₹${Number(v).toLocaleString("en-IN", { notation: "compact" })}`} />
             <Tooltip formatter={v => rupees(Math.round(Number(v) * 100))} cursor={{ fill: "#efefed" }} />
             {([...(allocated ? [] : ["income"]), "expense", ...(allocated ? [] : ["invested"])] as const).map(key => <Bar key={key} dataKey={key} name={key === "income" ? "Income" : key === "expense" ? "Expenses" : "Net investments"} fill={key === "income" ? "#15803d" : key === "expense" ? "#c81e1e" : "#fde047"} stroke={key === "invested" ? "#a18b26" : undefined} radius={[4, 4, 0, 0]} maxBarSize={mobile ? 14 : 24} isAnimationActive={false} onClick={(_bar, index) => { const bucket = visibleData[index]; if (bucket) selectBucket(bucket.key, key); }} />)}
-          </BarChart></ResponsiveContainer>
+          </BarChart></ResponsiveContainer>}
         </div></div> : <div className="analytics-empty"><Layers size={28} aria-hidden="true" /><h3>No activity in this selection</h3><p>Try a wider date range or remove a filter.</p></div>}
         {mobile && chartPages > 1 && <nav className="analytics-chart-pagination" aria-label="Chart periods"><button aria-label="Previous chart periods" disabled={!activeChartPage} onClick={() => setChartPage(activeChartPage - 1)}><ChevronLeft size={18} /></button><span>{visibleData[0]?.label} – {visibleData[visibleData.length - 1]?.label}<small>{activeChartPage + 1} of {chartPages}</small></span><button aria-label="Next chart periods" disabled={activeChartPage === chartPages - 1} onClick={() => setChartPage(activeChartPage + 1)}><ChevronRight size={18} /></button></nav>}
         <details className="analytics-chart-data"><summary>View numbers by period</summary><div className="analytics-data-table">{data.map(d => <button key={d.key} onClick={() => selectBucket(d.key)}><span>{d.label}</span><span>{allocated ? "" : `Income ${rupees(Math.round(d.income * 100))} · `}Expenses {rupees(Math.round(d.expense * 100))}{!allocated && ` · Net investments ${rupees(Math.round(d.invested * 100))}`}</span></button>)}</div></details>
       </article>
-      <aside className="analytics-side dashboard-panel">
+      <aside className="analytics-side dashboard-panel" id="analytics-breakdown" tabIndex={-1} aria-label="Spending breakdown">
         <div className="analytics-card-heading"><h2>Where it went</h2><span className="analytics-breakdown-total">{rupees(spent)}</span></div>
         <div className="analytics-breakdown-tabs" role="group" aria-label="Break down spending by">{[["category", "Category", "Cat"], ["subcategory", "Subcategory", "Sub"], ["account", "Account", "Acct"], ["payment", "Payment mode", "Mode"]].map(([value, label, short]) => <button key={value} aria-label={label} aria-pressed={breakdownBy === value} onClick={() => { setBreakdownBy(value); setExpandedBreakdown(false); }}>{mobile ? short : label}</button>)}</div>
         <div className="analytics-breakdown-content">
@@ -188,7 +203,7 @@ export function AnalyticsScreen({ prefs, onSelectTransaction }: { prefs: Prefere
       </aside>
     </div>
 
-    <article className="dashboard-panel analytics-transaction-panel" id="analytics-transactions">
+    <article className="dashboard-panel analytics-transaction-panel" id="analytics-transactions" tabIndex={-1} aria-label="Matching transactions">
       <div className="analytics-card-heading"><div className="analytics-transactions-title"><h2>{allocated ? "Event expenses" : mobile ? "Transactions" : "Matching transactions"}</h2><span className="analytics-count">{matching.length} {matching.length === 1 ? "entry" : "entries"}</span></div>
         {drill && <div className="analytics-selection-banner"><span>{drill.label}</span><button className="analytics-reset" onClick={resetDrill}>Show all in this report</button></div>}
       </div>

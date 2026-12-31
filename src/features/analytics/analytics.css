@@ -195,3 +195,6 @@
   .analytics-about-dialog .MuiDialogTitle-root { font-size:18px; }
   .analytics-about-dialog ul { font-size:12px; gap:12px; }
 }
+.analytics-updated #analytics-budget,
+.analytics-updated #analytics-breakdown,
+.analytics-updated #analytics-transactions { scroll-margin-top: 24px; }

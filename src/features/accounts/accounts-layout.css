@@ -103,7 +103,7 @@
  .accounts-design .account-card.account-cash .account-hint { color:#ddd; border-color:#555 }
  .accounts-design .account-card.account-bank:first-of-type { margin-top:20px }
  .accounts-add { margin-top:16px; padding:16px }
- .app-shell:has(.account-detail) .sidebar,.app-shell:has(.account-detail) .app-header { display:none }
+ .app-shell:has(.app-view:not([hidden]) .account-detail) .sidebar,.app-shell:has(.app-view:not([hidden]) .account-detail) .app-header { display:none }
  .account-detail { width:calc(100vw - 40px); margin:0 }
  .account-detail-header h1 { font-size:23px }
  .account-detail-summary { grid-template-columns:44px minmax(0,1fr); padding:16px }

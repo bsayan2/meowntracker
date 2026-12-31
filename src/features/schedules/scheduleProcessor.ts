@@ -1,4 +1,4 @@
-import { getDocs, runTransaction, type DocumentData, type QueryDocumentSnapshot, type QuerySnapshot } from "firebase/firestore";
+import { getDocs, runTransaction, serverTimestamp, type DocumentData, type QueryDocumentSnapshot, type QuerySnapshot } from "firebase/firestore";
 import { db } from "../../shared/firebase/firebase";
 import { dueScheduleQuery, userAccount, userSchedule, userTransaction } from "../../shared/firebase/queries";
 import { nextOccurrence, occurrenceId, scheduledEntry, todayInZone } from "./recurrence";
@@ -34,7 +34,7 @@ async function processOne(uid: string, id: string): Promise<"processed" | "not-d
     if (source.currentBalanceMinor < schedule.amountMinor) throw new Error(`${schedule.name}: insufficient funds in ${source.name}.`);
     tx.update(sourceRef, { currentBalanceMinor: source.currentBalanceMinor - schedule.amountMinor, version: (source.version ?? 1) + 1 });
     if (destinationRef && destination) tx.update(destinationRef, { currentBalanceMinor: destination.currentBalanceMinor + schedule.amountMinor, version: (destination.version ?? 1) + 1 });
-    tx.set(transactionRef, JSON.parse(JSON.stringify({ ...entry, version: 1 })));
+    tx.set(transactionRef, { ...JSON.parse(JSON.stringify(entry)), createdAt: serverTimestamp(), version: 1 });
     tx.update(scheduleRef, { lastProcessedDate: due, nextDueDate: nextOccurrence(schedule, due) });
     return "processed";
   });

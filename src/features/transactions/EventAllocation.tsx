@@ -3,6 +3,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import { useSpendingEvents } from "../../shared/finance/useSpendingEvents";
 import { rupees } from "../../shared/formatMoney";
+import { useId } from "react";
 
 type Props = {
   eventId: string;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function EventAllocation({ eventId, amount, transactionAmountMinor, previousEventId, onEvent, onAmount }: Props) {
+  const helpId = useId();
   const { events, ready, error } = useSpendingEvents();
   const selectable = events.filter(event => event.status === "open" || event.id === previousEventId);
   return <fieldset className="transaction-event-allocation transaction-payment-modes">
@@ -30,7 +32,7 @@ export function EventAllocation({ eventId, amount, transactionAmountMinor, previ
     {eventId && <div className="event-allocation-amount"><label>Amount for event (₹)
       <NumericInput aria-label="Amount for event (₹)" inputMode="decimal" min="0.01" step="0.01"
         max={transactionAmountMinor > 0 ? transactionAmountMinor / 100 : undefined} value={amount}
-        onChange={event => onAmount(event.target.value)} placeholder="Full transaction amount" aria-describedby="event-allocation-help" />
-    </label><small id="event-allocation-help">Leave blank for the full amount{transactionAmountMinor > 0 ? ` (${rupees(transactionAmountMinor)})` : ""}, or enter a partial amount.</small></div>}
+        onChange={event => onAmount(event.target.value)} placeholder="Full transaction amount" aria-describedby={helpId} />
+    </label><small id={helpId}>Leave blank for the full amount{transactionAmountMinor > 0 ? ` (${rupees(transactionAmountMinor)})` : ""}, or enter a partial amount.</small></div>}
   </fieldset>;
 }

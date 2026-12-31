@@ -1,7 +1,7 @@
 import { NumericInput } from "../../shared/ui/NumericInput";
 import Switch from "@mui/material/Switch";
 import { AppSelect } from "../../shared/ui/AppSelect";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, CalendarDays, CircleDollarSign, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useFinance } from "../../shared/finance/FinanceProvider";
 import { rupees } from "../../shared/formatMoney";
@@ -22,6 +22,8 @@ export function ScheduledScreen({ uid, items, prefs, onSync }: { uid: string; it
   const [period, setPeriod] = useState<Period>("all");
   const [editing, setEditing] = useState<Schedule | "new" | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const returnScroll = useRef(0);
+  function closeEditor() { setEditing(null); setDraft(null); requestAnimationFrame(() => window.scrollTo(0, returnScroll.current)); }
   const activeAccounts = accounts.filter(account => !account.archived);
   const accountName = (id?: string) => accounts.find(account => account.id === id)?.name ?? "Choose account";
   const monthly = (item: Schedule) => item.amountMinor * (item.frequency === "daily" ? 365 / 12 : item.frequency === "yearly" ? 1 / 12 : 1);
@@ -31,6 +33,8 @@ export function ScheduledScreen({ uid, items, prefs, onSync }: { uid: string; it
   const visible = orderSchedules(items.filter(item => period === "all" || item.frequency === period));
 
   function openEditor(item?: Schedule) {
+    returnScroll.current = window.scrollY;
+    window.scrollTo(0, 0);
     const today = localToday();
     setDraft(item ? { name: item.name, type: item.type, amountMinor: item.amountMinor, sourceAccountId: item.sourceAccountId, destinationAccountId: item.destinationAccountId, category: item.category, subcategory: item.subcategory, paymentModeId: item.paymentModeId, scope: item.scope, frequency: item.frequency, startDate: item.startDate, nextDueDate: item.nextDueDate, active: item.active, timeZone: item.timeZone } : { name: "", type: "TRANSFER", amountMinor: 0, sourceAccountId: "", destinationAccountId: "", category: Object.keys(prefs.expenses)[0] ?? "Other", subcategory: "", paymentModeId: "", scope: prefs.defaultSpace, frequency: "monthly", startDate: today, nextDueDate: today, active: true, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" });
     setEditing(item ?? "new");
@@ -44,11 +48,11 @@ export function ScheduledScreen({ uid, items, prefs, onSync }: { uid: string; it
     else delete input.destinationAccountId;
     for (const key of Object.keys(input) as (keyof Draft)[]) if (input[key] === undefined) delete input[key];
     const saved = editing === "new" ? await create(input) : editing ? await update(editing.id, input) : false;
-    if (saved) { setEditing(null); setDraft(null); }
+    if (saved) closeEditor();
   }
 
   if (draft && editing) return <section className="schedule-editor">
-    <header className="schedule-task-header"><button type="button" className="schedule-back" aria-label="Back" onClick={() => setEditing(null)}><ArrowLeft size={20} aria-hidden="true" /></button><img src="/assets/meowntracker-icon.svg" alt="" width={36} height={36}/><h1>{editing === "new" ? "New schedule" : "Edit schedule"}</h1></header>
+    <header className="schedule-task-header"><button type="button" className="schedule-back" aria-label="Back" onClick={closeEditor}><ArrowLeft size={20} aria-hidden="true" /></button><img src="/assets/meowntracker-icon.svg" alt="" width={36} height={36}/><h1>{editing === "new" ? "New schedule" : "Edit schedule"}</h1></header>
     <div className="schedule-editor-heading"><span><CalendarDays /></span><div><h2>{editing === "new" ? "Create a schedule" : "Edit schedule"}</h2><p>Set up a recurring ledger entry for a transfer or expense.</p></div></div>
     {error && <p className="error" role="alert">{error}</p>}
     <form onSubmit={event => void save(event)}><div className="schedule-form-grid">
@@ -66,7 +70,7 @@ export function ScheduledScreen({ uid, items, prefs, onSync }: { uid: string; it
         <label htmlFor="schedule-date">FIRST DUE DATE</label><input id="schedule-date" required type="date" value={draft.startDate} onChange={event => change("startDate", event.target.value)} />
         <div className="schedule-preview"><strong>Schedule summary</strong><span>{draft.name || "This schedule"} will record {draft.amountMinor ? rupees(draft.amountMinor) : "an amount"} {draft.frequency} from {accountName(draft.sourceAccountId)}{draft.type === "TRANSFER" ? ` to ${accountName(draft.destinationAccountId)}` : " as an expense"}, starting {dateLabel(draft.startDate)}.</span></div>
       </div>
-    </div><div className="schedule-form-actions"><button type="button" onClick={() => setEditing(null)}>Cancel</button><button type="submit" className="primary-button">{editing === "new" ? "Create schedule" : "Save changes"}</button></div></form>
+    </div><div className="schedule-form-actions"><button type="button" onClick={closeEditor}>Cancel</button><button type="submit" className="primary-button">{editing === "new" ? "Create schedule" : "Save changes"}</button></div></form>
   </section>;
 
   return <section className="scheduled-screen">
