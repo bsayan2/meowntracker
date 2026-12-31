@@ -63,6 +63,7 @@ try {
     await expect(page.locator(".dashboard-recent")).toBeVisible();
   }
   const expected = ["Order third", "Order second", "Order first", "Order backdated"];
+  if (yesterday.slice(0,7) !== day.slice(0,7)) expected.pop();
   const homeNotes = target => target.locator(target === page ? ".dashboard-recent .dashboard-row strong" : ".dashboard-day-ledger .dashboard-row strong").filter({ hasText: /^Order / });
   await add("Order first"); await add("Order second"); await add("Order third"); await add("Order backdated", yesterday);
   await expect(homeNotes(page)).toHaveText(expected);

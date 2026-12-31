@@ -1,42 +1,7 @@
 import assert from "node:assert/strict";
-import { createServer } from "vite";
+import { server, uid } from "./mobile-emulator.mjs";
 import { chromium, expect } from "@playwright/test";
 
-if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8085") throw new Error("Run this check against the isolated Firestore Emulator only.");
-const uid = "mobile-navigation-owner";
-const server = await createServer({
-  devtools: false,
-  server: { host: "127.0.0.1", port: 5197, strictPort: true },
-  plugins: [{
-    name: "mobile-navigation-emulator-fixture", enforce: "pre",
-    resolveId(id) { if (id === "/mobile-navigation-tools") return "\0mobile-navigation-tools"; },
-    load(id) {
-      if (id === "\0mobile-navigation-tools") return `
-        export * from 'firebase/firestore';
-        export * from '/src/shared/firebase/queries.ts';
-        export * from '/src/shared/firebase/ledger.ts';
-        export * from '/src/features/schedules/api.ts';
-        export * from '/src/features/schedules/scheduleProcessor.ts';
-      `;
-      const path = id.split("?")[0].replaceAll("\\", "/");
-      if (path.endsWith("/src/shared/firebase/firebase.ts")) return `
-        import { initializeApp } from 'firebase/app';
-        import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
-        export const app = initializeApp({projectId:'demo-meowntracker-rules',apiKey:'emulator-only',appId:'emulator-only'});
-        export const db = getFirestore(app);
-        connectFirestoreEmulator(db,'127.0.0.1',8085,{mockUserToken:{sub:'${uid}',user_id:'${uid}'}});
-        export const auth = null;
-      `;
-      if (path.endsWith("/src/shared/firebase/auth.ts")) return `
-        export function subscribeToAuthChanges(callback) { callback({uid:'${uid}',displayName:'Order check',email:'order@example.test',photoURL:null}); return () => {}; }
-        export async function signInWithGoogle() { throw new Error('This test never signs in to Google'); }
-        export async function signOutUser() {}
-      `;
-    },
-  }],
-});
-
-await server.listen();
 const {mkdir,writeFile,access}=await import('node:fs/promises');
 const {setTimeout:delay}=await import('node:timers/promises');
 let browser;

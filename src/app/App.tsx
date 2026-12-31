@@ -55,6 +55,7 @@ function App() {
   const app = useAppController();
   const scrollPositions = useRef<Partial<Record<View, number>>>({});
   const scrollUser = useRef<string | undefined>(undefined);
+  const [historyKey, setHistoryKey] = useState(0);
   const [analyticsEntry, setAnalyticsEntry] = useState<{ key: number; destination?: AnalyticsDestination }>({ key: 0 });
   const { user, workspaceId, loading, error, view, setView, selectTab, navigation, goBack, previousView, prefs, prefsReady, savePrefs,
     schedules, syncStatus, syncing, lastSyncedAt, syncError, syncNow, space, setSpace, initialCategory, initialType,
@@ -98,10 +99,11 @@ function App() {
   function screen(target: View) {
     switch (target) {
       case "home": return <HomeRoute schedules={schedules} prefs={prefs} space={space} onSpace={setSpace}
+        onToggleIncome={() => savePrefs({ ...prefs, hideHomeIncome: !prefs.hideHomeIncome })}
         onPrivacy={() => savePrefs({ ...prefs, privacy: !prefs.privacy })} onAdd={addTransaction}
-        onHistory={() => openTab("transactions")} onSettings={() => setView("settings")}
+        onHistory={() => { setHistoryKey(k=>k+1); openTab("transactions"); }} onSettings={() => setView("settings")}
         onScheduled={() => openTab("scheduled")} onAnalytics={openAnalytics} />;
-      case "transactions": return <TransactionsScreen prefs={prefs} space={space} onSpace={setSpace}
+      case "transactions": return <TransactionsScreen key={historyKey} prefs={prefs} space={space} onSpace={setSpace}
         onAdd={() => addTransaction()} onBack={goBack} />;
       case "transaction-add": return <TransactionScreen initialType={initialType} prefs={prefs}
         initialCategory={initialCategory} initialSpace={prefs.defaultSpace} onDone={goBack} />;

@@ -19,7 +19,7 @@ export const categoryImages: Record<string, string> = {
 
 
 export type Space = "personal" | "family";
-export const initialPrefs = { defaultSpace: "personal" as Space, privacy: false, budget: 0, alerts: true, expenses: expenseCategories, incomes: incomeCategories };
+export const initialPrefs = { defaultSpace: "personal" as Space, privacy: false, hideHomeIncome: false, budget: 0, alerts: true, expenses: expenseCategories, incomes: incomeCategories };
 export type Preferences = typeof initialPrefs & CategoryPreferences;
 export type CategoryPreferences = {
   categoryIcons?: Record<string,string>;

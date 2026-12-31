@@ -15,6 +15,7 @@
     "test:events-ui": "firebase emulators:exec --only firestore --project demo-meowntracker-rules --config firebase.emulators.json \"node scripts/test-events-ui.mjs\"",
     "test:transaction-order-ui": "firebase emulators:exec --only firestore --project demo-meowntracker-rules --config firebase.emulators.json \"node scripts/test-transaction-order-ui.mjs\"",
     "test:mobile-navigation-ui": "firebase emulators:exec --only firestore --project demo-meowntracker-rules --config firebase.emulators.json \"node scripts/test-mobile-navigation-ui.mjs\"",
+    "test:iphone-ui": "firebase emulators:exec --only firestore --project demo-meowntracker-rules --config firebase.emulators.json \"node scripts/test-iphone-ui.mjs\"",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -111,3 +111,8 @@
 }
 
 .analytics-net { background:#fff; border:1px solid #deded9 }
+
+.home-visibility {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.home-visibility .home-income {white-space:nowrap;min-height:34px}
+.dashboard-day-ledger .home-visibility {margin-bottom:12px}
+.dashboard-day-ledger .home-visibility h2 {margin:0}
