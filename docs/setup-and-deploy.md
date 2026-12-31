@@ -1,6 +1,8 @@
 # Set up and deploy your own MeownTracker
 
-Every installation uses a Firebase project you control. Choose the prebuilt package or build from source, then complete the shared Firebase setup and verification steps. No prebuilt release has been published yet.
+Every installation uses a Firebase project you control. Choose the prebuilt package or build from source, then complete the shared Firebase setup and verification steps. Download [the latest prebuilt ZIP](https://github.com/bsayan2/meowntracker/releases/latest/download/meowntracker-prebuilt.zip).
+
+For a custom domain on your own web server, use [the self-hosting guide](self-hosting.md). Both hosting options use your Firebase project for data and sign-in.
 
 ## Firebase setup for both paths
 
@@ -11,32 +13,82 @@ Every installation uses a Firebase project you control. Choose the prebuilt pack
 
 The web config is public browser configuration. Keep service account credentials and CLI tokens separate.
 
+## Install and configure access
+
+Install Node.js 26 and the Firebase CLI with `npm install -g firebase-tools@16`. Run `firebase login` and `firebase projects:list` as a trusted project operator. The wizard uses the npm-installed CLI session to look up a verified Google identity and write administrative records. It requires permission to read Firebase Authentication users and read and write Firestore. Never put admin credentials in the browser or repository.
+
+Use the same project ID for setup, build and deployment. Run commands from the installation root. Replace `YOUR_PROJECT_ID` with your Firebase project ID. The wizard defaults to **Private**. For a new installation, the active Firebase CLI Google account becomes the permanent owner. Check it with `firebase login:list` and select the correct account with `firebase login:use EMAIL` before setup. Sign in to the app with that same account. Later deployments cannot replace the recorded UID. If there is exactly one registered Web app, setup can generate the missing web config. With multiple apps, copy `firebase-config.example.json` to the path below and fill it manually. An existing file with a different project ID stops setup.
+
 ## Path A: install the prebuilt app
 
-1. Download and extract a published MeownTracker prebuilt package. Its root should contain `PREBUILT-README.md`, `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `firebase-config.example.json`, and `dist/index.html`.
-2. Copy `firebase-config.example.json` to `dist/firebase-config.json`. Fill it with values from **your** registered Firebase web app. At minimum, `apiKey`, `authDomain`, `projectId`, and `appId` must be nonempty. Include `storageBucket`, `messagingSenderId`, and `measurementId` if supplied. Confirm `projectId` equals the ID you intend to deploy to.
-3. Open a terminal in the extracted package root. Install [Firebase CLI](https://firebase.google.com/docs/cli) if needed, then run `firebase login` and `firebase projects:list`. No source build is required.
-4. Deploy rules first, then Hosting:
+Extract the package containing `dist/index.html`, `scripts/setup.mjs`, `firebase.json` and the Firestore rules. The web config belongs in `dist/firebase-config.json`. No source build is required.
+
+```powershell
+node scripts/setup.mjs setup --project YOUR_PROJECT_ID
+```
+
+## Path B: build from source
+
+Clone the repository and run the following. The web config belongs in `public/firebase-config.json` and is copied to `dist` at build time.
+
+```powershell
+npm ci
+npm run setup -- --project YOUR_PROJECT_ID
+```
+
+## First sign-in and deployment
+
+When the verified Google identity is missing, the interactive wizard offers a loopback preview. Authorize localhost in Firebase Authentication, accept the preview, open the printed URL and sign in with the same account you used for the CLI. Once **Setup required** appears, return to the terminal and press Enter. The wizard closes the preview, verifies the account and prepares the ownership records. It never promotes the first visitor automatically.
+
+For a manual first sign-in, run `node scripts/setup.mjs setup --project YOUR_PROJECT_ID --prepare` to prepare just the local web config. Run `npm run build` for source only. Run `node scripts/preview.mjs` and open http://localhost:4173. For a remote terminal, forward port 4173 to your own computer through SSH first. Sign in, stop the preview with Ctrl+C and run setup again. Keep the same project and UID.
+
+Use `node scripts/setup.mjs --help` for installer options. In PowerShell use `npm.cmd` and `firebase.cmd` if your execution policy blocks the default wrappers.
+
+When prompted, type the project ID to confirm initialization. The wizard writes `system/configuration`, the server-only owner UID in `system/owner`, and the protected `access/{uid}` Super Admin record atomically. Existing installations keep their settings. The wizard offers to build source and deploy. If deploying manually, run `npm run check` in source installations first, then use these commands for either path.
 
 ```powershell
 firebase deploy --only firestore:rules,firestore:indexes --project YOUR_PROJECT_ID
 firebase deploy --only hosting --project YOUR_PROJECT_ID
 ```
 
-Open the reported Hosting URL and verify sign-in and a test transaction. Keep your filled config file with your private installation files for upgrades. The values are visible to visitors of your site.
+Reload the app after setup. Open **Settings → User management → Application settings** as Super Admin.
 
-## Path B: build from source
+| Mode | Access |
+| --- | --- |
+| Private (default) | New and existing users without approval request access or accept a verified email invitation. |
+| Personal | Only the permanent owner can open the ledger. Other users retain their data and roles. |
+| Public | Verified Google users can start an independent ledger without approval. Existing role restrictions and blocks remain in force. |
 
-1. Install Git and Node.js (CI uses Node 26). Clone or fork the repository, then run `npm ci`.
-2. Copy `firebase-config.example.json` to `public/firebase-config.json` and fill it with your Firebase web app values. The file is ignored by Git. Confirm its `projectId` matches your project.
-3. Run `npm run dev` for local use. Run `npm run check` to lint, test, and create `dist`. Vite copies `public/firebase-config.json` to `dist/firebase-config.json`; you can change the latter without rebuilding JavaScript.
-4. Run `firebase login` and `firebase projects:list`. Deploy the rules and Hosting with the same two commands shown in Path A. Always pass `--project YOUR_PROJECT_ID`.
+Switching from Public to Private requires approval for public-only accounts. Existing explicit grants remain. Keep Google sign-in available for access requests. Users can authenticate before approval but Firestore denies financial data and workspace creation. Missing installation settings deny ledger access.
 
-Keep `public/firebase-config.json` and deployment credentials out of Git. The repository has no default Firebase project.
+Requests and invitations can be disabled separately. The default approval role controls the initial selection when approving. Read can inspect the user's own accounts and transactions. Write can manage that ledger. Admins can manage Read and Write accounts. The owner and additional Super Admins can grant Admin or change installation settings. Only the owner can select Personal mode. No app role grants access to another UID's ledger. Share the site link separately after adding an invitation. Restore rejected or blocked users through Users.
+
+## Protect ownership and delegate administration
+
+In **Settings → User management**, the owner can select **Super Admin** when approving a request or editing a verified user's role in **Users**. At most three additional Super Admins can serve at once. Invite a new email with a regular role first, then promote after acceptance. Demote or block an additional Super Admin to free a spot. The role and its numbered slot change together. Additional Super Admins cannot grant this role, demote peers or revoke the owner.
+
+The owner has no self-demotion or delete action. The app and its Firestore rules protect the pinned UID. To prevent Firebase Authentication self-deletion too, answer yes to the separate setup prompt or pass `--protect-accounts` during setup. This applies to **all users** of the Firebase project. It leaves sign-up unchanged. Trusted cloud operators with privileged IAM access can still change the project or its users. Keep access to the deployment Google account secure.
+
+## Recover Super Admin access
+
+Keep your existing Firebase project, Authentication user and original Google account. Run these commands from a trusted source checkout with the matching web config and a signed-in Firebase CLI.
+
+```powershell
+npm run admin:verify -- --project YOUR_PROJECT_ID
+npm run admin:recover -- --project YOUR_PROJECT_ID
+npm run admin:verify -- --project YOUR_PROJECT_ID
+```
+
+For prebuilt packages use `node scripts/setup.mjs verify --project YOUR_PROJECT_ID` and `node scripts/setup.mjs recover --project YOUR_PROJECT_ID`. The CLI account is used by default. To verify or repair an existing installation from an authorized alternate operator session, supply the original owner's email with `--email`. Recovery checks the recorded owner UID and repairs only that UID's access record. It cannot bypass Google login, transfer ownership or restore deleted financial data. If setup has never run, run setup first. For a missing ownership record or UID mismatch, stop and verify the original project and restore trusted administrative backups. Do not recreate the Authentication user or reset the ledger. Sign out and sign in again after repair.
+
+For automation, `--email` must match the CLI identity on first setup, `--dry-run` previews without writing, `--apply` confirms administrative writes and skips the deployment prompt, and `--deploy` requests deployment during setup. Never log personal identifiers or credentials in public output.
+
+Run `npm run test:setup`, `npm run test:access`, `npm run test:access-ui` and `npm run test:iphone-ui` in source with the local Firestore emulator and Playwright WebKit. These checks use synthetic users.
+
 
 ## Verify the installation
 
-Check that `https://YOUR_PROJECT_ID.web.app/firebase-config.json` returns the expected `projectId`. Sign in, add an account and expense, and confirm they appear in a second browser profile signed in with the same Google account. Check that another account has a separate ledger. Test a transfer and balance adjustment. Validate Firestore rules with the Emulator before storing important data.
+Check that `https://YOUR_PROJECT_ID.web.app/firebase-config.json` returns the expected `projectId`. Sign in, add an account and expense, and confirm they appear in a second browser profile signed in with the same Google account. Approve a second test identity when appropriate and confirm its ledger is separate. Test a transfer and balance adjustment. Validate Firestore rules with the Emulator before storing important data.
 
 Accounts, transactions, schedules, and preferences sync under the signed-in Google account. Due schedules are processed when the app opens, regains focus, or Sync now is pressed; no transfer runs while every device is closed. Existing browser bills are copied as paused expense schedules so they cannot unexpectedly deduct money. Review each copied schedule before resuming it. Old browser-only ledger data is discarded. Export a JSON backup before a major upgrade. JSON backup import is not yet supported.
 
@@ -52,7 +104,7 @@ For desktop and mobile browser checks, install the test browser with `npx playwr
 
 ## Update an installation
 
-For a prebuilt installation, extract the new package and copy your existing `firebase-config.json` into its `dist` directory. For a source installation, update the checkout, retain your ignored `public/firebase-config.json`, and run `npm ci` and `npm run check`. Review changed rules and deploy them before Hosting. Use the same `--project` value for both deployments.
+For a prebuilt installation, extract the new package and copy your existing `firebase-config.json` into its `dist` directory. For a source installation, update the checkout, retain your ignored `public/firebase-config.json`, and run `npm ci` and `npm run check`. For a first upgrade from a release without access controls, initialize the original verified owner before activating the new rules. On later upgrades verify the owner and preserve existing settings. Review changed rules and deploy them before Hosting. Use the same `--project` value for both deployments.
 
 ## Troubleshooting
 

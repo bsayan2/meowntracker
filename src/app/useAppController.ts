@@ -1,6 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { User } from "firebase/auth";
-import { signInWithGoogle, subscribeToAuthChanges } from "../shared/firebase/auth";
 import { ensureMainWorkspace } from "../shared/firebase/workspace";
 import { migrateLocalBills, subscribeSchedules } from "../features/schedules/api";
 import { syncDueSchedules } from "../features/schedules/scheduleProcessor";
@@ -13,10 +12,8 @@ import type { TxType } from "../shared/models/finance";
 import { initialNavigation, navigationReducer, type MainView, type View } from "./navigation";
 export type { View } from "./navigation";
 
-export function useAppController() {
-  const [user, setUser] = useState<User | null>(null);
+export function useAppController(user: User) {
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [navigation, dispatchNavigation] = useReducer(navigationReducer, initialNavigation);
   const { view } = navigation;
@@ -24,7 +21,7 @@ export function useAppController() {
   const setView = (next: View) => dispatchNavigation({ type: "open", view: next });
   const selectTab = (next: MainView) => dispatchNavigation({ type: "tab", view: next });
   const goBack = () => dispatchNavigation({ type: "back" });
-  const [prefs, setPrefs] = useState(() => loadPrefs("guest"));
+  const [prefs, setPrefs] = useState(() => loadPrefs(user.uid));
   const [prefsReady, setPrefsReady] = useState(false);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [syncStatus, setSyncStatus] = useState("");
@@ -54,20 +51,13 @@ export function useAppController() {
     setView("transaction-add");
   }
 
-  useEffect(() => subscribeToAuthChanges(async nextUser => {
-    setUser(nextUser);
-    setLoading(false);
-    setPrefsReady(false);
-    if (!nextUser) { setWorkspaceId(null); return; }
-    const local = loadPrefs(nextUser.uid);
-    setPrefs(local);
-    setSpace(local.defaultSpace);
-    try { setWorkspaceId(await ensureMainWorkspace(nextUser)); }
-    catch (cause) {
-      const code = typeof cause === "object" && cause !== null && "code" in cause ? ` (${String(cause.code)})` : "";
-      setError(`Workspace setup failed${code}: ${cause instanceof Error ? cause.message : "check Firestore rules"}`);
-    }
-  }), []);
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => active ? ensureMainWorkspace(user) : null).then(id => {
+      if (active) setWorkspaceId(id);
+    }).catch(() => { if (active) setError("Workspace setup failed. Please refresh."); });
+    return () => { active = false; };
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -123,13 +113,7 @@ export function useAppController() {
     return () => window.removeEventListener("focus", onFocus);
   }, [user, workspaceId]);
 
-  async function signIn() {
-    setError("");
-    try { await signInWithGoogle(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Google sign-in failed."); }
-  }
-
-  return { user, workspaceId, loading, error, view, setView, selectTab, navigation, goBack, previousView, prefs, prefsReady, savePrefs,
+  return { user, workspaceId, error, view, setView, selectTab, navigation, goBack, previousView, prefs, prefsReady, savePrefs,
     schedules, syncStatus, syncing, lastSyncedAt, syncError, syncNow, space, setSpace, initialCategory, initialType,
-    quickAdd, startTransfer, signIn };
+    quickAdd, startTransfer };
 }

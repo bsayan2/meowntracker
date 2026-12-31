@@ -1,3 +1,4 @@
+import { seedAccess } from "./access-fixture.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { createServer } from "vite";
@@ -5,6 +6,7 @@ import { chromium, expect } from "@playwright/test";
 
 if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8085") throw new Error("This browser check only runs against the isolated emulator.");
 const uid = "browser-events-owner";
+await seedAccess(uid);
 const server = await createServer({
   devtools: false,
   server: { host: "127.0.0.1", port: 5194, strictPort: true },
@@ -17,7 +19,7 @@ const server = await createServer({
         import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
         export const app = initializeApp({projectId:'demo-meowntracker-rules',apiKey:'emulator-only',appId:'emulator-only'}, 'browser-events');
         export const db = getFirestore(app);
-        connectFirestoreEmulator(db,'127.0.0.1',8085,{mockUserToken:{sub:'${uid}',user_id:'${uid}'}});
+        connectFirestoreEmulator(db,'127.0.0.1',8085,{mockUserToken:{email:'${uid}@example.test',email_verified:true,firebase:{sign_in_provider:'google.com'},sub:'${uid}',user_id:'${uid}'}});
         export const auth = null;
       `;
       if (path.endsWith("/src/shared/firebase/auth.ts")) return `
@@ -38,8 +40,7 @@ page.on("dialog", dialog => dialog.accept());
 
 async function settings(target = page, mobile = false) {
   if (mobile) {
-    await target.getByRole("button", { name: "User menu" }).click();
-    await target.getByRole("menuitem", { name: "Settings", exact: true }).click();
+    await target.locator(".shared-app-header").getByRole("button", {name:"Settings",exact:true}).click();
   } else await target.locator(".sidebar").getByRole("button", { name: "Settings", exact: true }).click();
   await target.getByRole("tab", { name: mobile ? "Cat & Events" : "Categories & Events", exact: true }).click();
   await target.locator(".settings-events").scrollIntoViewIfNeeded();
@@ -47,8 +48,11 @@ async function settings(target = page, mobile = false) {
 async function add(target = page, mobile = false) {
   if (mobile) {
     await target.getByRole("button", { name: "Back to Home", exact: true }).click();
-    await target.getByRole("button", { name: "+ Log", exact: true }).click();
-  } else await target.locator(".sidebar").getByRole("button", { name: "Add transaction", exact: true }).click();
+    await target.getByRole("button", { name: "Log transaction", exact: true }).click();
+  } else {
+    await target.locator(".sidebar").getByRole("button", { name:"Transactions",exact:true }).click();
+    await target.locator(".sidebar").getByRole("button", { name: "Add transaction", exact: true }).click();
+  }
   await expect(target.getByLabel("Transaction amount", { exact: true })).toBeVisible();
 }
 async function bank(target = page) {
@@ -63,6 +67,7 @@ async function eventTotal(name, total) {
   return row;
 }
 async function edit(note) {
+  await page.locator(".sidebar").getByRole("button",{name:"Transactions",exact:true}).click();
   await page.locator(".sidebar").getByRole("button", { name: "Transactions", exact: true }).click();
   await page.locator(".ledger-entry").filter({ hasText: note }).click();
   await expect(page.getByRole("heading", { name: "Transaction detail", exact: true })).toBeVisible();
@@ -134,7 +139,7 @@ try {
   await expect(page.getByRole("alert")).toContainText("greater than zero");
   await page.getByRole("group", { name: "Event allocation", exact: true }).getByRole("button", { name: "None", exact: true }).click();
   await expect(page.getByLabel("Amount for event (₹)", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: /Back to Transactions/ }).click();
+  await page.getByRole("button", { name: "Back", exact:true }).click();
   console.log("PASS Invalid allocation limits are rejected and None removes the amount field.");
 
   await edit("Partial trip");
@@ -149,7 +154,7 @@ try {
   await eventTotal("Goa Trip", "₹250");
   await add();
   await expect(page.getByRole("group", { name: "Event allocation", exact: true }).getByRole("button", { name: /Goa Trip/ })).toHaveCount(0);
-  await page.getByRole("button", { name: /Back to Transactions/ }).click();
+  await page.getByRole("button", { name: "Back", exact:true }).click();
   await edit("Partial trip");
   await expect(page.getByRole("group", { name: "Event allocation", exact: true }).getByRole("button", { name: /Goa Trip \(closed\)/ })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Note or merchant", { exact: true }).fill("Corrected partial trip");
@@ -175,7 +180,7 @@ try {
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
   mobile.on("pageerror", error => errors.push(error.message));
   await mobile.goto("http://127.0.0.1:5194", { waitUntil: "domcontentloaded" });
-  await expect(mobile.getByRole("button", { name: "+ Log", exact: true })).toBeVisible({ timeout: 30000 });
+  await expect(mobile.getByRole("button", { name: "Log transaction", exact: true })).toBeVisible({ timeout: 30000 });
   await settings(mobile, true);
   await expect(mobile.locator(".event-item").filter({ hasText: "Goa Trip" })).toContainText("Open");
   await noOverflow(mobile);
@@ -196,7 +201,7 @@ try {
   console.log("PASS Second browser receives synced events; mobile order, chips, allocation input and width verified.");
   await mobile.getByLabel("Note or merchant", { exact: true }).fill("Mobile event expense");
   await mobile.getByRole("button", { name: "Save expense", exact: true }).click();
-  await expect(mobile.locator(".ledger-mobile-list button").filter({ hasText: "Mobile event expense" })).toBeVisible();
+  await expect(mobile.locator(".dashboard-day-ledger .dashboard-row").filter({ hasText: "Mobile event expense" })).toBeVisible();
   await settings(); await eventTotal("Goa Trip", "₹25");
   await page.getByRole("tab", { name: "Data & Backup", exact: true }).click();
   const jsonDownload = page.waitForEvent("download");

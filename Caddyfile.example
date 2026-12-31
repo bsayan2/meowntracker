@@ -1,0 +1,13 @@
+# Replace both the hostname and the absolute path. Serve only dist/.
+money.example.com {
+    root * /srv/meowntracker/dist
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        X-Frame-Options DENY
+    }
+    @fresh path / /index.html /firebase-config.json /manifest.webmanifest
+    header @fresh Cache-Control "no-cache"
+    file_server
+}

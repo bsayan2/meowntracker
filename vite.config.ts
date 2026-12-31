@@ -5,5 +5,6 @@ export default defineConfig({
   devtools: {
     apply: 'serve',
   },
+  build: { license: { fileName: 'THIRD_PARTY_LICENSES.md' } },
   plugins: [react()],
 })
